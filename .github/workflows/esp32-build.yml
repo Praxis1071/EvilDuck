@@ -27,6 +27,33 @@ jobs:
         run: |
           bash EvilDuckS3/scripts/sync_to_data.sh
           git diff --exit-code -- EvilDuckS3/data
+      - name: Validate web panel JavaScript
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess
+          source = pathlib.Path("EvilDuckS3/webfiles.h").read_text()
+          blocks = dict(re.findall(
+              r'static const char (\w+)\\[\\] PROGMEM = R"rawliteral\\((.*?)\\)rawliteral";',
+              source, re.S
+          ))
+          pages = {
+              "INDEX_JS": "INDEX_HTML",
+              "SETTINGS_JS": "SETTINGS_HTML",
+              "TERMINAL_JS": "TERMINAL_HTML",
+          }
+          for js_name, html_name in pages.items():
+              js = blocks[js_name]
+              html = blocks[html_name]
+              js_path = pathlib.Path("/tmp") / f"{js_name}.js"
+              js_path.write_text(js)
+              subprocess.run(["node", "--check", str(js_path)], check=True)
+              ids = set(re.findall(r'\\bid=["\\']([^"\\']+)["\\']', html))
+              refs = set(re.findall(r"getElementById\\(['\\"]([^'\\"]+)['\\"]\\)", js))
+              missing = sorted(refs - ids)
+              if missing:
+                  raise SystemExit(f"{js_name}: HTML ID missing: {missing}")
+              print(f"{js_name}: syntax and {len(refs)} element IDs OK")
+          PY
       - name: Build firmware
         run: pio run -e esp32-s3-n16r8
       - name: Build SPIFFS filesystem image
