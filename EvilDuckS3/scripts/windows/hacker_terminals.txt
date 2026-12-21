@@ -1,0 +1,6 @@
+REM Windows - open a command prompt and print a test message
+DEFAULTDELAY 50
+GUI r
+DELAY 450
+STRING cmd /k echo EvilDuck is ready
+ENTER
