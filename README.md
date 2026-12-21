@@ -30,9 +30,10 @@ CachyOS üzerinde PlatformIO kurulduktan sonra proje dizininde:
 pio run
 ```
 
-SPIFFS script imajını oluşturmak için:
+Script kaynaklarını SPIFFS veri klasörüne eşitleyip imajı oluşturmak için:
 
 ```bash
+bash scripts/sync_to_data.sh
 pio run -t buildfs
 ```
 
@@ -54,7 +55,7 @@ Seri port:
 pio device monitor
 ```
 
-**Not:** `uploadfs` mevcut SPIFFS içeriğini depodaki `data/` içeriğiyle değiştirir. Kullanıcı scriptlerini korumak için bunu gereksiz yere tekrar çalıştırma.
+**Not:** SPIFFS dosya yolları en fazla 30 karakter olmalıdır. `uploadfs`, mevcut SPIFFS içeriğini `data/` içeriğiyle değiştirir; kullanıcı scriptlerini korumak için gereksiz yere tekrar çalıştırma.
 
 ## Durum
 
