@@ -114,7 +114,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
             <button class="btn ghost" onclick="newScript()">Yeni</button>
             <button class="btn" onclick="loadScript()">Aç</button>
             <button class="btn primary" onclick="saveScript()">Kaydet</button>
-            <button class="btn" onclick="runDüzenleorScript()">Çalıştır</button>
+            <button class="btn" onclick="runEditorScript()">Çalıştır</button>
           </div>
         </div>
         <div class="stack">
@@ -130,7 +130,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
     <section id="tab-library" class="tabpanel grid" role="tabpanel" hidden>
       <section class="card span2">
-        <div class="cardhead"><h2>Betik kütüphanesi</h2><button class="btn" onclick="loadKütüphaneList()">Yenile</button></div>
+        <div class="cardhead"><h2>Betik kütüphanesi</h2><button class="btn" onclick="loadLibraryList()">Yenile</button></div>
         <p class="hint muted">Dahili bellekte (SPIFFS) saklanan yerleşik örnekler ve betikler.</p>
         <ul id="library" class="list"></ul>
       </section>
@@ -694,31 +694,31 @@ function activateTab(name){
   if(location.hash!=='#'+name) history.replaceState(null,'','#'+name);
 }
 
-function appendScriptRow(ul,name,{showÇalıştır=true,showSilete=true}={}){
+function appendScriptRow(ul,name,{showRun=true,showDelete=true}={}){
   const li=document.createElement('li');
   li.className='li';
   const code=document.createElement('code');
   code.className='mono li-name';
   code.title=name;
   code.textContent=name;
-  code.onclick=()=>openDüzenleor(name);
+  code.onclick=()=>openEditor(name);
   const right=document.createElement('div');
   right.className='right';
-  const bDüzenle=document.createElement('button');
-  bDüzenle.className='btn small'; bDüzenle.textContent='Düzenle';
-  bDüzenle.onclick=()=>openDüzenleor(name);
-  right.appendChild(bDüzenle);
-  if(showÇalıştır){
-    const bÇalıştır=document.createElement('button');
-    bÇalıştır.className='btn small primary'; bÇalıştır.textContent='Çalıştır';
-    bÇalıştır.onclick=()=>runScript(name);
-    right.appendChild(bÇalıştır);
+  const bEdit=document.createElement('button');
+  bEdit.className='btn small'; bEdit.textContent='Düzenle';
+  bEdit.onclick=()=>openEditor(name);
+  right.appendChild(bEdit);
+  if(showRun){
+    const bRun=document.createElement('button');
+    bRun.className='btn small primary'; bRun.textContent='Çalıştır';
+    bRun.onclick=()=>runScript(name);
+    right.appendChild(bRun);
   }
-  if(showSilete){
-    const bSil=document.createElement('button');
-    bSil.className='btn small'; bSil.textContent='Sil';
-    bSil.onclick=()=>delScript(name);
-    right.appendChild(bSil);
+  if(showDelete){
+    const bDel=document.createElement('button');
+    bDel.className='btn small'; bDel.textContent='Sil';
+    bDel.onclick=()=>delScript(name);
+    right.appendChild(bDel);
   }
   li.append(code,right);
   ul.appendChild(li);
@@ -794,7 +794,7 @@ async function loadScript(forcedName){
   }
 }
 
-async function openDüzenleor(name){
+async function openEditor(name){
   activateTab('scripts');
   await loadScript(name);
   document.getElementById('editorBody').scrollIntoView({behavior:'smooth',block:'center'});
@@ -813,7 +813,7 @@ async function saveScript(){
   await loadList();
 }
 
-async function runDüzenleorScript(){
+async function runEditorScript(){
   const raw=document.getElementById('editorName').value.trim();
   const name=raw;
   if(!name){log('Bir dosya adı girin');return;}
@@ -856,7 +856,7 @@ async function refreshStatus(){
   }
 }
 
-async function loadKütüphaneList(){
+async function loadLibraryList(){
   const ul=document.getElementById('library');
   if(!ul) return;
   ul.innerHTML='';
@@ -872,7 +872,7 @@ async function loadKütüphaneList(){
       ul.appendChild(empty);
       return;
     }
-    items.forEach(p=>appendScriptRow(ul,p,{showÇalıştır:true,showSilete:false}));
+    items.forEach(p=>appendScriptRow(ul,p,{showRun:true,showDelete:false}));
   }catch(e){log('Kütüphane: '+e);}
 }
 
@@ -955,7 +955,7 @@ async function sendLine(){
   }
 })();
 loadList();
-loadKütüphaneList();
+loadLibraryList();
 refreshStatus();
 refreshExecLog();
 setInterval(refreshStatus, 1500);
