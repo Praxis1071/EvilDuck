@@ -997,11 +997,6 @@ async function saveSettings(){
   log(await r.text());
 }
 loadSettings();
-const ledColorEl=document.getElementById('led_color');
-if(ledColorEl){
-  ledColorEl.addEventListener('input',scheduleLedColorApply);
-  ledColorEl.addEventListener('change',applyLedColor);
-}
 )rawliteral";
 
 static const char TERMINAL_JS[] PROGMEM = R"rawliteral(
