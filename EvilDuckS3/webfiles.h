@@ -41,9 +41,9 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
       <div class="cardhead">
         <h2>Durum</h2>
         <div class="row gap">
-          <span id="chipÇalışıyor" class="chip">Kontrol ediliyor…</span>
+          <span id="chipRunning" class="chip">Kontrol ediliyor…</span>
           <span id="chipHID" class="chip subtle">HID</span>
-          <span id="chipErişim Noktası" class="chip subtle">Erişim Noktası</span>
+          <span id="chipAP" class="chip subtle">Erişim Noktası</span>
         </div>
       </div>
       <div class="kv">
@@ -846,13 +846,13 @@ async function refreshStatus(){
     document.getElementById('chVal').textContent=(s.channel??'—');
     document.getElementById('autorunVal').textContent=s.autorunEnabled ? (s.autorunScript||'') : 'devre dışı';
     document.getElementById('autorun').value=s.autorunScript||'';
-    setChip(document.getElementById('chipÇalışıyor'), s.running?'Çalışıyor':'Boşta', s.running?'good':'subtle');
+    setChip(document.getElementById('chipRunning'), s.running?'Çalışıyor':'Boşta', s.running?'good':'subtle');
     const chipHid=document.getElementById('chipHID');
     if(chipHid) setChip(chipHid, s.hid?'HID açık':'HID kapalı', s.hid?'good':'subtle');
     const runEl=document.getElementById('runLineVal');
     if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ satır '+s.line) : '—';
   }catch(e){
-    setChip(document.getElementById('chipÇalışıyor'), 'Çevrimdışı', 'bad');
+    setChip(document.getElementById('chipRunning'), 'Çevrimdışı', 'bad');
   }
 }
 
