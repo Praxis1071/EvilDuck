@@ -21,10 +21,10 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
       <a class="navlink" href="/settings.html">Ayarlar</a>
       <a class="navlink" href="/terminal.html">Terminal</a>
-      <a class="navlink" href="/credits.html">Credits</a>
+      <a class="navlink" href="/credits.html">Hakkında</a>
     </nav>
   </header>
 
@@ -41,20 +41,20 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
       <div class="cardhead">
         <h2>Durum</h2>
         <div class="row gap">
-          <span id="chipÇalıştırning" class="chip">Kontrol ediliyor…</span>
+          <span id="chipÇalışıyor" class="chip">Kontrol ediliyor…</span>
           <span id="chipHID" class="chip subtle">HID</span>
           <span id="chipErişim Noktası" class="chip subtle">Erişim Noktası</span>
         </div>
       </div>
       <div class="kv">
         <div class="k">SSID</div><div class="v mono" id="ssidVal">—</div>
-        <div class="k">Channel</div><div class="v mono" id="chVal">—</div>
+        <div class="k">Kanal</div><div class="v mono" id="chVal">—</div>
         <div class="k">Otomatik başlatma</div><div class="v mono" id="autorunVal">—</div>
-        <div class="k">Çalıştırning</div><div class="v mono" id="runLineVal">-</div>
+        <div class="k">Çalışıyor</div><div class="v mono" id="runLineVal">-</div>
         <div class="k">Web arayüzü parolası</div><div class="v"><input class="input mono" id="duckPw" type="password" placeholder="(if set in Ayarlar)" onchange="saveDuckPw()" /></div>
       </div>
       <div class="actions">
-        <button class="btn" onclick="refreshDurum()">Yenile</button>
+        <button class="btn" onclick="refreshStatus()">Yenile</button>
         <button class="btn ghost" onclick="loadList()">Betikleri yenile</button>
       </div>
     </section>
@@ -138,7 +138,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
     <section id="tab-logs" class="tabpanel grid" role="tabpanel" hidden>
       <section class="card span2">
-        <div class="cardhead"><h2>Çalıştır log</h2><button class="btn ghost" onclick="refreshExecLog()">Yenile</button></div>
+        <div class="cardhead"><h2>Çalıştırma kaydı</h2><button class="btn ghost" onclick="refreshExecLog()">Yenile</button></div>
         <pre id="execLog" class="log mono"></pre>
       </section>
 
@@ -155,7 +155,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
   <footer class="footer">
     <span class="muted">EvilDuck</span>
     <span class="muted">•</span>
-    <a class="muted" href="/credits.html">Credits</a>
+    <a class="muted" href="/credits.html">Hakkında</a>
   </footer>
   <script src="/index.js"></script>
 </body>
@@ -169,7 +169,7 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="color-scheme" content="dark light" />
-  <title>EvilDuck Ayarlar</title>
+  <title>EvilDuck Ayarları</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -182,7 +182,7 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
       <a class="navlink" href="/terminal.html">Terminal</a>
     </nav>
   </header>
@@ -201,12 +201,12 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
           <span class="hint">8–63 karakter.</span>
         </label>
         <label class="field">
-          <span class="label">Channel</span>
+          <span class="label">Kanal</span>
           <input class="input mono" id="channel" type="number" min="1" max="13" />
         </label>
         <div class="actions">
-          <button class="btn primary" onclick="saveAyarlar()">Kaydet</button>
-          <button class="btn ghost" onclick="loadAyarlar()">Yeniden yükle</button>
+          <button class="btn primary" onclick="saveSettings()">Kaydet</button>
+          <button class="btn ghost" onclick="loadSettings()">Yeniden yükle</button>
         </div>
       </div>
     </section>
@@ -214,7 +214,7 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
     <section class="card span2">
       <div class="cardhead"><h2>Gizlilik / OPSEC</h2></div>
       <div class="stack">
-        <label class="field"><span class="label">Web arayüzü parolası (empty = off)</span>
+        <label class="field"><span class="label">Web arayüzü parolası (boş = devre dışı)</span>
           <input class="input" id="web_password" type="password" autocomplete="off" />
         </label>
         <label class="field"><span class="label"><input type="checkbox" id="stealth" /> Gizli mod</span></label>
@@ -262,7 +262,7 @@ static const char TERMINAL_HTML[] PROGMEM = R"rawliteral(
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
       <a class="navlink" href="/settings.html">Ayarlar</a>
     </nav>
   </header>
@@ -297,7 +297,7 @@ static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="color-scheme" content="dark light" />
-  <title>Credits</title>
+  <title>Hakkında</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -305,12 +305,12 @@ static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
       <div>
-        <div class="title">Credits</div>
+        <div class="title">Hakkında</div>
         <div class="subtitle">Proje bilgisi</div>
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
       <a class="navlink" href="/settings.html">Ayarlar</a>
       <a class="navlink" href="/terminal.html">Terminal</a>
     </nav>
@@ -363,7 +363,7 @@ static const char ERROR404_HTML[] PROGMEM = R"rawliteral(
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
     </nav>
   </header>
   <main class="grid">
@@ -838,7 +838,7 @@ function duckHeaders(){
   return h;
 }
 
-async function refreshDurum(){
+async function refreshStatus(){
   try{
     const r=await fetch('/status',{headers:duckHeaders()});
     const s=await r.json();
@@ -846,13 +846,13 @@ async function refreshDurum(){
     document.getElementById('chVal').textContent=(s.channel??'—');
     document.getElementById('autorunVal').textContent=s.autorunEnabled ? (s.autorunScript||'') : 'devre dışı';
     document.getElementById('autorun').value=s.autorunScript||'';
-    setChip(document.getElementById('chipÇalıştırning'), s.running?'Çalıştırning':'Boşta', s.running?'good':'subtle');
+    setChip(document.getElementById('chipÇalışıyor'), s.running?'Çalışıyor':'Boşta', s.running?'good':'subtle');
     const chipHid=document.getElementById('chipHID');
     if(chipHid) setChip(chipHid, s.hid?'HID açık':'HID kapalı', s.hid?'good':'subtle');
     const runEl=document.getElementById('runLineVal');
     if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ line '+s.line) : '—';
   }catch(e){
-    setChip(document.getElementById('chipÇalıştırning'), 'Çevrimdışı', 'bad');
+    setChip(document.getElementById('chipÇalışıyor'), 'Çevrimdışı', 'bad');
   }
 }
 
@@ -895,7 +895,7 @@ async function runScript(s){
       return;
     }
     log(t);
-    refreshDurum();
+    refreshStatus();
   }catch(e){
     log('Çalıştır error: '+(e?.message||String(e)));
   }
@@ -906,7 +906,7 @@ async function delScript(s){
   const r=await fetch('/delete?s='+encodeURIComponent(s),{headers:duckHeaders()});
   log(await r.text());
   await loadList();
-  refreshDurum();
+  refreshStatus();
 }
 
 document.getElementById('uploadForm').addEventListener('submit',async(e)=>{
@@ -925,7 +925,7 @@ async function saveOtomatik başlatma(){
   fd.append('autorun_script',document.getElementById('autorun').value.trim());
   const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
   log(await r.text());
-  refreshDurum();
+  refreshStatus();
 }
 
 async function sendLine(){
@@ -956,9 +956,9 @@ async function sendLine(){
 })();
 loadList();
 loadKütüphaneList();
-refreshDurum();
+refreshStatus();
 refreshExecLog();
-setInterval(refreshDurum, 1500);
+setInterval(refreshStatus, 1500);
 setInterval(refreshExecLog, 2000);
 )rawliteral";
 
@@ -971,7 +971,7 @@ function duckHeaders(){
   if(pw) h['X-Duck-Parola']=pw;
   return h;
 }
-async function loadAyarlar(){
+async function loadSettings(){
   const r=await fetch('/settings',{headers:duckHeaders()});
   const s=await r.json();
   document.getElementById('ssid').value=s.ssid||'';
@@ -983,7 +983,7 @@ async function loadAyarlar(){
   if(document.getElementById('autorun_delay_min')) document.getElementById('autorun_delay_min').value=s.autorun_delay_min||0;
   if(document.getElementById('autorun_delay_max')) document.getElementById('autorun_delay_max').value=s.autorun_delay_max||0;
 }
-async function saveAyarlar(){
+async function saveSettings(){
   const fd=new FormData();
   fd.append('ssid',document.getElementById('ssid').value.trim());
   fd.append('password',document.getElementById('password').value);
@@ -996,7 +996,7 @@ async function saveAyarlar(){
   const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
   log(await r.text());
 }
-loadAyarlar();
+loadSettings();
 )rawliteral";
 
 static const char TERMINAL_JS[] PROGMEM = R"rawliteral(
