@@ -5,7 +5,6 @@
 #include "debug.h"
 #include "spiffs.h"
 #include "storage.h"
-#include "sd_card.h"
 #include "attackmode.h"
 #include "script_log.h"
 
@@ -56,8 +55,7 @@ void printHelp() {
   out("  create <file>, remove <file>, rename <a> <b>");
   out("  write <file> <content>");
   out("  stream <file>, read, close");
-  out("  sd, sdls, import <sd:name>, export <name>");
-  out("  Paths: payload.txt (SPIFFS) or sd:payload.txt (SD card)");
+  out("  Paths: payload.txt (internal SPIFFS)");
   out("Ducky extras: VAR, IF/ELSE, WHILE, SAVE/APPEND/READ, ATTACKMODE, LOCALE");
   out("Stealth settings: stealth, hidden_ap, disable_led, web_password,");
   out("  autorun_delay_min, autorun_delay_max (use: set <name> <value>)");
@@ -143,50 +141,9 @@ void executeCommand(const String &raw) {
         ", script=" + duckscript::runningScript() +
         ", line=" + String(duckscript::currentLine()) +
         ", autorun=" + (settings::autorunEnabled() ? settings::getAutorun() : String("off")) +
-        ", sd=" + (storage::sdReady() ? "1" : "0") +
         ", hid=" + (attackmode::hidEnabled() ? "1" : "0") +
-        ", storage_usb=" + (attackmode::storageEnabled() ? "1" : "0"));
+        ", storage=SPIFFS");
     if (duckscript::lastError().length()) out("last_error=" + duckscript::lastError());
-    return;
-  }
-  if (equalsNoCase(cmd, "sd") || startsWithNoCase(cmd, "sd status")) {
-    out(storage::infoJson());
-    return;
-  }
-  if (startsWithNoCase(cmd, "sdls")) {
-    if (!storage::sdReady()) {
-      out("SD not ready");
-      return;
-    }
-    out(sd_card::listDir("/scripts"));
-    return;
-  }
-  if (startsWithNoCase(cmd, "import ")) {
-    String name = trimLine(cmd.substring(7));
-    storage::Ref src;
-    if (!storage::parseRef(name.startsWith("sd:") ? name : "sd:" + name, src)) {
-      out("Invalid name");
-      return;
-    }
-    if (!storage::exists(src)) {
-      out("SD file not found");
-      return;
-    }
-    String base = name;
-    if (base.startsWith("sd:")) base = base.substring(3);
-    if (storage::copyToSpiffs(src, base)) out("Imported to SPIFFS: " + base);
-    else out("Import failed");
-    return;
-  }
-  if (startsWithNoCase(cmd, "export ")) {
-    String name = trimLine(cmd.substring(7));
-    storage::Ref dst;
-    if (!storage::parseRef("sd:" + name, dst)) {
-      out("Invalid name");
-      return;
-    }
-    if (storage::copyToSd(name, dst)) out("Exported to " + dst.display);
-    else out("Export failed");
     return;
   }
   if (startsWithNoCase(cmd, "run ")) {
