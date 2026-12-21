@@ -18,6 +18,22 @@ String normalizedFileName(const String &rawName) {
   if (!name.startsWith("/")) name = "/" + name;
   return name;
 }
+
+void appendDirListing(File directory, const String &prefix, String &output, uint8_t depth) {
+  if (!directory || depth > 8) return;
+  File entry = directory.openNextFile();
+  while (entry) {
+    String name = normalizedFileName(String(entry.path()));
+    if (entry.isDirectory()) {
+      appendDirListing(entry, prefix, output, depth + 1);
+    } else if (prefix == "/" || name.startsWith(prefix)) {
+      output += name;
+      output += " (" + String(entry.size()) + ")";
+      output += static_cast<char>(10);
+    }
+    entry = directory.openNextFile();
+  }
+}
 }
 
 namespace spiffs {
@@ -42,18 +58,7 @@ String listDir(const String &path) {
   String output;
   File root = SPIFFS.open("/");
   if (!root) return output;
-
-  File file = root.openNextFile();
-  while (file) {
-    String name = normalizedFileName(String(file.path()));
-    bool match = prefix == "/" ? true : name.startsWith(prefix);
-    if (match) {
-      output += name;
-      output += " (" + String(file.size()) + ")";
-      output += static_cast<char>(10);
-    }
-    file = root.openNextFile();
-  }
+  appendDirListing(root, prefix, output, 0);
   return output;
 }
 
