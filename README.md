@@ -1,28 +1,28 @@
 # EvilDuck S3 — ESP32-S3-N16R8
 
-Cifertech EvilDuck S3'nin ESP32-S3-N16R8 kartı için SPIFFS tabanlı uyarlaması.
+Cifertech EvilDuck S3'nin ESP32-S3-N16R8 kartına uyarlanmış sürümü.
 
 ## Özellikler
 
 - Wi-Fi erişim noktası ve tarayıcı tabanlı kontrol paneli
-- Script yükleme, düzenleme, kaydetme, çalıştırma ve durdurma
-- Dahili flash üzerinde SPIFFS depolama
+- Script yükleme, düzenleme, kaydetme, silme ve çalıştırma
+- Dahili 16 MB flash üzerinde SPIFFS depolama
 - USB HID klavye
 - OLED kullanılmaz
-- microSD ve USB Mass Storage desteği bulunmaz
-- RGB LED, kartın GPIO bağlantısı doğrulanana kadar devre dışıdır
+- microSD ve USB Mass Storage desteği yoktur
+- RGB LED, kartın GPIO eşlemesi doğrulanana kadar tamamen devre dışıdır
 
-Wi-Fi paneli script yönetimi içindir. HID işlevi için kartın hedef bilgisayara USB üzerinden bağlanması gerekir.
+Wi-Fi paneli script yönetimi içindir. HID kullanımı için ESP32-S3, hedef bilgisayara USB üzerinden bağlanmalıdır.
 
-## Donanım ve derleme
+## Donanım profili
 
-- ESP32-S3-N16R8: 16 MB Flash, 8 MB OPI PSRAM
-- PlatformIO
-- Kart profili: ESP32-S3 DevKitC-1 uyumlu genel profil
-- USB: Native USB / TinyUSB HID
-- Flash: QIO, 16 MB
-- PSRAM: OPI
-- Bölüm tablosu: `partitions_n16r8.csv`
+- ESP32-S3-N16R8
+- 16 MB QIO Flash
+- 8 MB OPI PSRAM
+- USB-OTG / TinyUSB HID
+- Özel bölüm tablosu: `partitions_n16r8.csv`
+
+## Derleme
 
 CachyOS üzerinde PlatformIO kurulduktan sonra proje dizininde:
 
@@ -30,23 +30,35 @@ CachyOS üzerinde PlatformIO kurulduktan sonra proje dizininde:
 pio run
 ```
 
-Firmware'i yüklemek için:
+SPIFFS script imajını oluşturmak için:
+
+```bash
+pio run -t buildfs
+```
+
+Firmware'i karta yüklemek için:
 
 ```bash
 pio run -t upload
 ```
 
-Seri günlük:
+İlk kurulumda depodaki örnek scriptleri SPIFFS'e yüklemek istersen:
+
+```bash
+pio run -t uploadfs
+```
+
+Seri port:
 
 ```bash
 pio device monitor
 ```
 
-**Not:** Kartın USB-C portları ve GPIO eşlemesi üreticiye göre değişebilir. İlk yüklemede USB-UART portunu kullanın; HID için ESP32-S3'ün native USB veri portunu hedef bilgisayara bağlayın. RGB GPIO'su doğrulanmadan etkinleştirilmemelidir.
+**Not:** `uploadfs` mevcut SPIFFS içeriğini depodaki `data/` içeriğiyle değiştirir. Kullanıcı scriptlerini korumak için bunu gereksiz yere tekrar çalıştırma.
 
 ## Durum
 
-Uyarlama branch'inde geliştirme sürüyor. Derleme ve gerçek kart testi tamamlanmadan kararlı sürüm olarak değerlendirilmemelidir.
+Uyarlama branch'inde geliştirme ve otomatik derleme doğrulaması sürüyor. Gerçek kart testi yapılmadan kararlı sürüm olarak değerlendirilmemelidir.
 
 ## Kaynak ve lisans
 
