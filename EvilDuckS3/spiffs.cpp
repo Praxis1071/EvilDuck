@@ -45,7 +45,7 @@ String listDir(const String &path) {
 
   File file = root.openNextFile();
   while (file) {
-    String name = normalizedFileName(String(file.name()));
+    String name = normalizedFileName(String(file.path()));
     bool match = prefix == "/" ? true : name.startsWith(prefix);
     if (match) {
       output += name;
