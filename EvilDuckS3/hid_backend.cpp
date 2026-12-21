@@ -1,10 +1,8 @@
 #include "hid_backend.h"
 #include "debug.h"
 #include "USB.h"
-#include "USBHID.h"
 #include "USBHIDKeyboard.h"
 
-static USBHID HID;
 static USBHIDKeyboard Keyboard;
 
 namespace {
@@ -74,7 +72,6 @@ void applyModifiers(uint8_t modifiers) {
 namespace hid_backend {
 
 void begin() {
-  HID.begin();
   Keyboard.begin();
   USB.begin();
   debug::info("USB HID started");
@@ -149,8 +146,12 @@ bool keyNameToHid(const String &input, uint8_t &outCode) {
 
   if (key.startsWith("F")) {
     int n = key.substring(1).toInt();
-    if (n >= 1 && n <= 24) {
+    if (n >= 1 && n <= 12) {
       outCode = static_cast<uint8_t>(0x3A + (n - 1));
+      return true;
+    }
+    if (n >= 13 && n <= 24) {
+      outCode = static_cast<uint8_t>(0x68 + (n - 13));
       return true;
     }
   }

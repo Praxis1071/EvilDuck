@@ -1,113 +1,97 @@
 #include "storage.h"
 #include "spiffs.h"
-#include "sd_card.h"
-#include "config.h"
 #include <SPIFFS.h>
 
 namespace storage {
-
 namespace {
 
 bool isScriptFile(const String &name) {
   return name.endsWith(".txt") || name.endsWith(".duck");
 }
 
-String basenameOnly(const String &name) {
-  String n = name;
-  if (n.startsWith("sd:") || n.startsWith("SD:")) n = n.substring(3);
-  if (n.startsWith("/sd/")) n = n.substring(4);
-  if (n.startsWith("sd/")) n = n.substring(3);
-  while (n.length() && n[0] == '/') n = n.substring(1);
-  return n;
+String cleanName(const String &input) {
+  String name = input;
+  name.trim();
+  while (name.startsWith("/")) name.remove(0, 1);
+  return name;
 }
 
-String spiffsPath(const String &name) {
-  String n = basenameOnly(name);
-  if (!n.length()) return "";
-  return n[0] == '/' ? n : String("/") + n;
-}
+bool isSafePath(const String &name) {
+  if (!name.length() || name.length() > 30 ||
+      name.indexOf(':') >= 0 || name.indexOf(static_cast<char>(92)) >= 0 ||
+      name.indexOf("//") >= 0) return false;
 
-bool spiffsExistsPath(const String &path) {
-  if (!path.length()) return false;
-  if (SPIFFS.exists(path)) return true;
-  if (path.startsWith("/")) return SPIFFS.exists(path.substring(1));
-  return SPIFFS.exists(String("/") + path);
-}
-
-String dirPrefix(const String &dirPath) {
-  String d = dirPath;
-  if (d.startsWith("/")) d = d.substring(1);
-  while (d.length() && d.endsWith("/")) d.remove(d.length() - 1);
-  return d;
-}
-
-String scriptRelPath(const String &dirPath, const String &entryName) {
-  String rel = entryName;
-  if (rel.startsWith("/")) rel = rel.substring(1);
-  if (isScriptFile(rel) && rel.indexOf('/') < 0) {
-    String prefix = dirPrefix(dirPath);
-    if (prefix.length()) rel = prefix + "/" + rel;
+  int segmentStart = 0;
+  for (int i = 0; i <= name.length(); ++i) {
+    if (i == name.length() || name[i] == '/') {
+      String segment = name.substring(segmentStart, i);
+      if (!segment.length() || segment == "." || segment == "..") return false;
+      segmentStart = i + 1;
+      continue;
+    }
+    char c = name[i];
+    bool ok = (c >= 'a' && c <= 'z') ||
+              (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') ||
+              c == '_' || c == '-' || c == '.';
+    if (!ok) return false;
   }
-  return rel;
+  return true;
 }
 
-bool ensureSpiffsParents(const String &filePath) {
-  if (!filePath.length() || filePath == "/") return true;
-  int slash = filePath.lastIndexOf('/');
-  if (slash <= 0) return true;
-  String dir = filePath.substring(0, slash);
-  if (SPIFFS.exists(dir)) return true;
-  if (!ensureSpiffsParents(dir)) return false;
-  return SPIFFS.mkdir(dir);
+String normalizedFileName(const String &rawName) {
+  String name = rawName;
+  if (!name.startsWith("/")) name = "/" + name;
+  return name;
 }
 
-String sdPath(const String &name) {
-  String n = basenameOnly(name);
-  if (!n.length()) return "";
-  return String("/scripts/") + n;
+void appendJsonString(String &json, const String &value) {
+  static const char HEX_DIGITS[] = "0123456789abcdef";
+  json += '"';
+  for (size_t i = 0; i < value.length(); ++i) {
+    uint8_t c = static_cast<uint8_t>(value[i]);
+    if (c == '"' || c == 92) {
+      json += static_cast<char>(92);
+      json += static_cast<char>(c);
+    } else if (c < 0x20) {
+      json += "\\u00";
+      json += HEX_DIGITS[(c >> 4) & 0x0F];
+      json += HEX_DIGITS[c & 0x0F];
+    } else {
+      json += static_cast<char>(c);
+    }
+  }
+  json += '"';
+}
+
+void appendScriptsFromDir(File directory, String &json, bool &first, uint8_t depth) {
+  if (!directory || depth > 8) return;
+  File entry = directory.openNextFile();
+  while (entry) {
+    String path = normalizedFileName(String(entry.path()));
+    if (entry.isDirectory()) {
+      appendScriptsFromDir(entry, json, first, depth + 1);
+    } else if (isScriptFile(path)) {
+      if (!first) json += ",";
+      first = false;
+      appendJsonString(json, path.substring(1));
+    }
+    entry = directory.openNextFile();
+  }
 }
 
 }
 
 bool begin() {
-  bool ok = spiffs::begin();
-#if SD_ENABLED
-  sd_card::begin();
-#endif
-  return ok;
-}
-
-bool sdReady() {
-#if SD_ENABLED
-  return sd_card::ready();
-#else
-  return false;
-#endif
+  return spiffs::begin();
 }
 
 bool parseRef(const String &input, Ref &out) {
-  String s = input;
-  s.trim();
-  if (!s.length()) return false;
-  if (!isScriptFile(s) && s.indexOf('.') < 0) return false;
-
-  if (s.startsWith("sd:") || s.startsWith("SD:")) {
-    out.volume = Volume::SD;
-    out.path = sdPath(s);
-    out.display = "sd:" + basenameOnly(s);
-    return out.path.length() > 0;
-  }
-  if (s.startsWith("/sd/") || s.startsWith("sd/")) {
-    out.volume = Volume::SD;
-    out.path = sdPath(s);
-    out.display = "sd:" + basenameOnly(s);
-    return out.path.length() > 0;
-  }
-
-  out.volume = Volume::SPIFFS;
-  out.path = spiffsPath(s);
-  out.display = basenameOnly(s);
-  return out.path.length() > 0 && isScriptFile(s);
+  String name = cleanName(input);
+  if (!isScriptFile(name) || !isSafePath(name)) return false;
+  out.path = "/" + name;
+  out.display = name;
+  return true;
 }
 
 String toDisplay(const Ref &ref) {
@@ -115,265 +99,92 @@ String toDisplay(const Ref &ref) {
 }
 
 bool exists(const Ref &ref) {
-  if (ref.volume == Volume::SD) {
-#if SD_ENABLED
-    return sd_card::ready() && sd_card::exists(ref.path);
-#else
-    return false;
-#endif
-  }
-  return spiffsExistsPath(ref.path);
-}
-
-bool resolveScriptForLoad(const String &name, Ref &out) {
-  if (parseRef(name, out) && exists(out)) return true;
-  if (name.indexOf(':') >= 0) return false;
-  if (name.indexOf('/') >= 0) {
-    String alt = name;
-    if (alt.startsWith("/")) alt = alt.substring(1);
-    if (parseRef(alt, out) && exists(out)) return true;
-    return false;
-  }
-  static const char *DIRS[] = {
-      "demos/", "windows/", "linux/", "macos/", "advanced/",
-      "examples/", "scripts/", nullptr};
-  for (int i = 0; DIRS[i]; ++i) {
-    String tryName = String(DIRS[i]) + name;
-    if (parseRef(tryName, out) && exists(out)) return true;
-  }
-  return false;
+  return SPIFFS.exists(ref.path);
 }
 
 bool remove(const Ref &ref) {
-  if (ref.volume == Volume::SD) {
-#if SD_ENABLED
-    return sd_card::ready() && sd_card::remove(ref.path);
-#else
-    return false;
-#endif
-  }
-  return spiffs::remove(ref.path);
+  return SPIFFS.remove(ref.path);
 }
 
 String readFile(const Ref &ref) {
-  if (ref.volume == Volume::SD) {
-#if SD_ENABLED
-    return sd_card::readFile(ref.path);
-#else
-    return "";
-#endif
-  }
-  if (spiffsExistsPath(ref.path)) return spiffs::readFile(ref.path);
-  String alt = ref.path.startsWith("/") ? ref.path.substring(1) : String("/") + ref.path;
-  if (spiffsExistsPath(alt)) return spiffs::readFile(alt);
-  return "";
+  return spiffs::readFile(ref.path);
 }
 
 bool writeFile(const Ref &ref, const String &content) {
-  if (ref.volume == Volume::SD) {
-#if SD_ENABLED
-    if (!sd_card::ready()) return false;
-    return sd_card::writeFile(ref.path, content);
-#else
-    return false;
-#endif
-  }
-  if (!ensureSpiffsParents(ref.path)) return false;
-  File f = SPIFFS.open(ref.path, FILE_WRITE);
-  if (!f) {
-    String alt = ref.path.startsWith("/") ? ref.path.substring(1) : String("/") + ref.path;
-    if (!ensureSpiffsParents(alt)) return false;
-    f = SPIFFS.open(alt, FILE_WRITE);
-  }
-  if (!f) return false;
-  size_t n = f.print(content);
-  f.close();
-  return n == content.length();
+  // SPIFFS is a flat filesystem: slash-separated paths are names, not
+  // real directories. Do not call mkdir() for parent paths.
+  File file = SPIFFS.open(ref.path, FILE_WRITE);
+  if (!file) return false;
+  size_t written = file.print(content);
+  file.close();
+  return written == content.length();
 }
 
 bool appendFile(const Ref &ref, const String &content) {
-  if (ref.volume == Volume::SD) {
-#if SD_ENABLED
-    if (!sd_card::ready()) return false;
-    return sd_card::appendFile(ref.path, content);
-#else
-    return false;
-#endif
-  }
   return spiffs::append(ref.path, content);
 }
 
 File openRead(const Ref &ref) {
-  if (ref.volume == Volume::SD) {
-#if SD_ENABLED
-    if (!sd_card::ready()) return File();
-    return sd_card::openRead(ref.path);
-#else
-    return File();
-#endif
-  }
   return SPIFFS.open(ref.path, FILE_READ);
 }
 
 bool resolveScript(const String &name, Ref &out) {
-  if (!parseRef(name, out)) return false;
-  if (exists(out)) return true;
+  return parseRef(name, out) && exists(out);
+}
 
-  if (out.volume == Volume::SPIFFS) {
-    Ref alt;
-    alt.volume = Volume::SD;
-    alt.path = sdPath(name);
-    alt.display = "sd:" + basenameOnly(name);
-    if (sdReady() && exists(alt)) {
-      out = alt;
-      return true;
-    }
-  } else {
-    Ref alt;
-    alt.volume = Volume::SPIFFS;
-    alt.path = spiffsPath(name);
-    alt.display = basenameOnly(name);
-    if (exists(alt)) {
-      out = alt;
-      return true;
-    }
+bool resolveScriptForLoad(const String &name, Ref &out) {
+  if (parseRef(name, out) && exists(out)) return true;
+  if (name.indexOf('/') >= 0 || name.indexOf(':') >= 0) return false;
+
+  static const char *DIRS[] = {
+    "demos/", "windows/", "linux/", "macos/", "advanced/",
+    "examples/", "scripts/", nullptr
+  };
+  for (int i = 0; DIRS[i]; ++i) {
+    if (parseRef(String(DIRS[i]) + name, out) && exists(out)) return true;
   }
   return false;
 }
 
 String listSpiffsScriptsJson() {
-  String json = "[";
-  File root = SPIFFS.open("/");
-  File file = root.openNextFile();
-  bool first = true;
-  while (file) {
-    if (!file.isDirectory()) {
-      String filename = String(file.name());
-      if (filename.startsWith("/")) filename = filename.substring(1);
-      if (isScriptFile(filename)) {
-        if (!first) json += ",";
-        first = false;
-        json += "\"" + filename + "\"";
-      }
-    }
-    file = root.openNextFile();
-  }
-  json += "]";
-  return json;
-}
-
-void appendSpiffsDir(const String &dirPath, String &json, bool &first) {
-  File dir = SPIFFS.open(dirPath);
-  if (!dir || !dir.isDirectory()) return;
-  File entry = dir.openNextFile();
-  while (entry) {
-    String path = String(entry.name());
-    String rel = scriptRelPath(dirPath, path);
-
-    if (isScriptFile(rel)) {
-      if (!first) json += ",";
-      first = false;
-      json += "\"" + rel + "\"";
-    } else if (entry.isDirectory()) {
-      appendSpiffsDir(path, json, first);
-    } else {
-      File probe = SPIFFS.open(path);
-      if (probe && probe.isDirectory()) {
-        probe.close();
-        appendSpiffsDir(path, json, first);
-      } else if (probe) {
-        probe.close();
-      }
-    }
-    entry = dir.openNextFile();
-  }
+  return listAllScriptsJson();
 }
 
 String listAllScriptsJson() {
   String json = "[";
   bool first = true;
   File root = SPIFFS.open("/");
-  if (root && root.isDirectory()) {
-    File f = root.openNextFile();
-    while (f) {
-      String rel = String(f.name());
-      if (rel.startsWith("/")) rel = rel.substring(1);
-      if (!f.isDirectory() && isScriptFile(rel) && rel.indexOf('/') < 0) {
-        if (!first) json += ",";
-        first = false;
-        json += "\"" + rel + "\"";
-      }
-      f = root.openNextFile();
-    }
-  }
-  static const char *DIRS[] = {
-      "/examples", "/demos", "/windows", "/linux",
-      "/macos", "/advanced", "/scripts", nullptr};
-  for (int i = 0; DIRS[i]; ++i) {
-    appendSpiffsDir(DIRS[i], json, first);
-  }
-
-#if SD_ENABLED
-  if (sd_card::ready()) {
-    String sdList = sd_card::listScriptsJson();
-    if (sdList.length() > 2) {
-      String inner = sdList.substring(1, sdList.length() - 1);
-      if (inner.length()) {
-        if (!first) json += ",";
-        json += inner;
-      }
-    }
-  }
-#endif
-
+  if (!root) return "[]";
+  appendScriptsFromDir(root, json, first, 0);
   json += "]";
   return json;
 }
 
 String infoJson() {
-  String j = "{";
-  j += "\"spiffs\":{\"total\":" + String(spiffs::size());
-  j += ",\"used\":" + String(spiffs::usedBytes());
-  j += ",\"free\":" + String(spiffs::freeBytes()) + "}";
-  j += ",\"sd\":{\"ready\":";
-  j += sdReady() ? "true" : "false";
-#if SD_ENABLED
-  if (sdReady()) {
-    j += ",\"total\":" + String(sd_card::totalBytes());
-    j += ",\"used\":" + String(sd_card::usedBytes());
-    j += ",\"free\":" + String(sd_card::freeBytes());
-  }
-#endif
-  j += "}}";
-  return j;
-}
-
-bool copyToSpiffs(const Ref &fromSd, const String &spiffsName) {
-#if !SD_ENABLED
-  (void)fromSd;
-  (void)spiffsName;
-  return false;
-#else
-  if (fromSd.volume != Volume::SD || !sd_card::ready()) return false;
-  String content = sd_card::readFile(fromSd.path);
-  Ref dest;
-  dest.volume = Volume::SPIFFS;
-  dest.path = spiffsPath(spiffsName);
-  dest.display = basenameOnly(spiffsName);
-  return writeFile(dest, content);
-#endif
-}
-
-bool copyToSd(const String &spiffsName, const Ref &toSd) {
-#if !SD_ENABLED
-  (void)spiffsName;
-  (void)toSd;
-  return false;
-#else
-  if (toSd.volume != Volume::SD || !sd_card::ready()) return false;
-  String content = spiffs::readFile(spiffsPath(spiffsName));
-  return sd_card::writeFile(toSd.path, content);
-#endif
+  String json = "{";
+  json += static_cast<char>(34);
+  json += "spiffs";
+  json += static_cast<char>(34);
+  json += ":{";
+  json += static_cast<char>(34);
+  json += "total";
+  json += static_cast<char>(34);
+  json += ":";
+  json += String(spiffs::size());
+  json += ",";
+  json += static_cast<char>(34);
+  json += "used";
+  json += static_cast<char>(34);
+  json += ":";
+  json += String(spiffs::usedBytes());
+  json += ",";
+  json += static_cast<char>(34);
+  json += "free";
+  json += static_cast<char>(34);
+  json += ":";
+  json += String(spiffs::freeBytes());
+  json += "}}";
+  return json;
 }
 
 }

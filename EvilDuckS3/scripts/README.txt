@@ -1,28 +1,27 @@
-EvilDuckS3 script library (48+ payloads)
-=======================================
+EvilDuck S3 script kütüphanesi
+==============================
 
-Folders
-  demos/      Feature tests (delay, repeat, locale, LED, KEYCODE)
-  windows/    Windows shortcuts and apps
-  linux/      Linux desktop launcher scripts
-  macos/      macOS Spotlight / shortcuts
-  advanced/   VAR, IF, WHILE, SAVE, READ, ATTACKMODE
+Dizinler
+  demos/      Örnek özellik scriptleri
+  windows/    Windows scriptleri
+  linux/      Linux scriptleri
+  macos/      macOS scriptleri
+  advanced/   Değişkenler, koşullar, döngüler ve SPIFFS işlemleri
 
-Upload to the duck
-------------------
-1. Web UI: Upload -> pick SPIFFS or SD (use sd:name.txt for SD)
-2. SPIFFS bulk flash:
-     cd scripts
-     .\sync_to_data.ps1
-     Arduino IDE -> Tools -> ESP32 Sketch Data Upload
-3. SD card: copy folders to /scripts/ on the card
-4. Serial CLI: run demos/01_hello_windows.txt
+Depolama
+--------
+Scriptler ESP32-S3 dahili flash belleğinde SPIFFS ile saklanır.
+Web panelinden .txt/.duck dosyaları yüklenebilir, düzenlenebilir,
+kaydedilebilir, listelenebilir, silinebilir ve çalıştırılabilir.
 
-Device paths
-------------
-  SPIFFS:  demos/01_hello_windows.txt
-  SD:      sd:payload.txt  ->  /scripts/payload.txt
+Depo kök dizininden script kaynaklarını SPIFFS klasörüne eşitlemek ve
+dosya sistemi imajını oluşturmak için:
+  bash EvilDuckS3/scripts/sync_to_data.sh
+  pio run -e esp32-s3-n16r8 -t buildfs
+  pio run -e esp32-s3-n16r8 -t uploadfs
 
-Built-in examples (firmware, first boot): examples/hello.txt etc.
+Firmware, ilk açılışta temel örnek scriptleri otomatik yükler.
 
-Only test on systems you own or are authorized to use.
+SPIFFS dosya yolu klasör ve uzantı dahil en fazla 30 karakter olmalıdır.
+
+Scriptleri yalnızca sahibi olduğun veya test iznin bulunan sistemlerde çalıştır.

@@ -1,7 +1,5 @@
 #include "script_library.h"
 #include "storage.h"
-#include "spiffs.h"
-#include <SPIFFS.h>
 
 struct ExampleScript {
   const char *name;
@@ -29,21 +27,21 @@ static const ExampleScript EXAMPLES[] = {
    "STRING echo EvilDuck was here\n"
    "ENTER\n"},
   {"examples/save_log.txt",
-   "REM Device file I/O example (writes to SD)\n"
+   "REM Save and read a small file in internal flash\n"
    "VAR $msg = captured\n"
-   "SAVE sd:loot.txt STRING $msg\n"
-   "APPEND sd:loot.txt STRING \\nmore data\n"},
-  {"examples/attackmode_demo.txt",
-   "REM Toggle USB modes (HID + storage)\n"
-   "ATTACKMODE HID STORAGE\n"
+   "SAVE logs.txt STRING $msg\n"
+   "APPEND logs.txt STRING more data\n"},
+  {"examples/hid_demo.txt",
+   "REM HID demonstration; test only on a device you own\n"
+   "ATTACKMODE HID\n"
    "DELAY 1000\n"
-   "STRING storage and keyboard active\n"},
-  {"windows/hacker_terminals_3_monitors.txt",
-   "REM Windows - open three hacker terminal graphics on each monitor\n"
+   "STRING EvilDuck HID test\n"},
+  {"windows/hacker_terminals.txt",
+   "REM Windows - open a command prompt and print a test message\n"
    "DEFAULTDELAY 50\n"
    "GUI r\n"
    "DELAY 450\n"
-   "STRING cmd /k C:\\Users\\CiferTech\\Desktop\\EvilDuckS3\\scripts\\windows\\run_hacker_terminals.cmd\n"
+   "STRING cmd /k echo EvilDuck is ready\n"
    "ENTER\n"},
 };
 
@@ -59,14 +57,14 @@ bool allExamplesOnDisk() {
 }
 
 void installIfNeeded() {
-  if (allExamplesOnDisk()) return;
+  // Install only missing examples; never overwrite user-edited scripts.
   for (size_t i = 0; i < sizeof(EXAMPLES) / sizeof(EXAMPLES[0]); ++i) {
     storage::Ref ref;
     if (!storage::parseRef(String(EXAMPLES[i].name), ref)) continue;
-    storage::writeFile(ref, String(EXAMPLES[i].body));
+    if (!storage::exists(ref)) {
+      storage::writeFile(ref, String(EXAMPLES[i].body));
+    }
   }
-  File f = SPIFFS.open("/examples/.installed", FILE_WRITE);
-  if (f) { f.print("1"); f.close(); }
 }
 
 String listJson() {
@@ -86,17 +84,9 @@ String listSpiffsOnlyJson() {
 }
 
 String listCombinedJson() {
-  String j = listJson();
-  String spiffs = storage::listAllScriptsJson();
-  if (spiffs.length() <= 2) return j;
-  String inner = spiffs.substring(1, spiffs.length() - 1);
-  if (!inner.length()) return j;
-  if (j.length() <= 2) return spiffs;
-  j.remove(j.length() - 1);
-  j += ",";
-  j += inner;
-  j += "]";
-  return j;
+  // Built-in examples are installed into SPIFFS during boot. Return the
+  // device filesystem list once to avoid duplicate entries in the web UI.
+  return storage::listAllScriptsJson();
 }
 
 bool readFirmware(const String &name, String &out) {

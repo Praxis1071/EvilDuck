@@ -1,4 +1,4 @@
-REM Keyboard only — disable MSC
+REM HID-only keyboard mode
 ATTACKMODE HID
 DELAY 200
 STRING HID only mode

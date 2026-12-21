@@ -43,8 +43,6 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
         <div class="row gap">
           <span id="chipRunning" class="chip">Checking…</span>
           <span id="chipHID" class="chip subtle">HID</span>
-          <span id="chipSD" class="chip subtle">SD</span>
-          <span id="chipStorage" class="chip subtle">MSC</span>
           <span id="chipAP" class="chip subtle">AP</span>
         </div>
       </div>
@@ -93,13 +91,6 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
             <span class="label">Script file</span>
             <input class="input" type="file" id="file" name="file" accept=".txt,.duck" required />
           </label>
-          <label class="field">
-            <span class="label">Destination</span>
-            <select class="input" id="uploadStorage" name="storage">
-              <option value="spiffs">SPIFFS</option>
-              <option value="sd">SD card</option>
-            </select>
-          </label>
           <button class="btn primary" type="submit">Upload</button>
           <div class="hint">Use <code class="mono">.txt</code> or <code class="mono">.duck</code>.</div>
         </form>
@@ -132,13 +123,6 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
             <input class="input mono" id="editorName" placeholder="demos/01_hello_windows.txt" autocomplete="off" />
             <span class="hint">Click a script in the list below to load it into the editor.</span>
           </label>
-          <label class="field">
-            <span class="label">Save to</span>
-            <select class="input" id="editorStorage">
-              <option value="spiffs">SPIFFS (internal)</option>
-              <option value="sd">SD card</option>
-            </select>
-          </label>
           <textarea class="editor mono" id="editorBody" rows="14" placeholder="Select a script from the list to edit it here."></textarea>
         </div>
       </section>
@@ -147,7 +131,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
     <section id="tab-library" class="tabpanel grid" role="tabpanel" hidden>
       <section class="card span2">
         <div class="cardhead"><h2>Script library</h2><button class="btn" onclick="loadLibraryList()">Refresh</button></div>
-        <p class="hint muted">Built-in examples plus scripts on SPIFFS (flash data/ with Sketch Data Upload).</p>
+        <p class="hint muted">Built-in examples and scripts stored in internal flash (SPIFFS).</p>
         <ul id="library" class="list"></ul>
       </section>
     </section>
@@ -235,11 +219,6 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
         </label>
         <label class="field"><span class="label"><input type="checkbox" id="stealth" /> Stealth mode</span></label>
         <label class="field"><span class="label"><input type="checkbox" id="hidden_ap" /> Hidden AP (reboot)</span></label>
-        <label class="field"><span class="label"><input type="checkbox" id="disable_led" /> Disable LED commands</span></label>
-        <label class="field"><span class="label">Static LED color</span>
-          <input class="input" id="led_color" type="color" value="#000028" />
-          <span class="hint">Used when idle/ready. Running scripts show purple and errors show red.</span>
-        </label>
         <label class="field"><span class="label">Autorun delay min (ms)</span>
           <input class="input mono" id="autorun_delay_min" type="number" min="0" />
         </label>
@@ -753,7 +732,7 @@ function renderList(){
   if(!list.length){
     const empty=document.createElement('div');
     empty.className='muted';
-    empty.textContent=q?'No matches.':'No scripts on device. Flash data/ (Sketch Data Upload), upload a file, or enter Web UI password if set.';
+    empty.textContent=q?'No matches.':'No scripts on device. Upload a script or enter the Web UI password if set.';
     ul.appendChild(empty);
     return;
   }
@@ -803,10 +782,6 @@ async function loadScript(forcedName){
   const body=document.getElementById('editorBody');
   if(!name){log('Enter a filename');return;}
   document.getElementById('editorName').value=name;
-  if(name.startsWith('sd:')||name.startsWith('SD:')){
-    const sel=document.getElementById('editorStorage');
-    if(sel) sel.value='sd';
-  }
   body.value='Loading...';
   try{
     const text=await fetchScriptContent(name);
@@ -820,31 +795,19 @@ async function loadScript(forcedName){
 }
 
 async function openEditor(name){
-  const sel=document.getElementById('editorStorage');
-  if(sel) sel.value=(name.startsWith('sd:')||name.startsWith('SD:'))?'sd':'spiffs';
   activateTab('scripts');
   await loadScript(name);
   document.getElementById('editorBody').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
-function scriptRefName(raw, storage){
-  let n=raw.trim();
-  if(!n) return '';
-  if(n.startsWith('sd:')) return n;
-  if(storage==='sd') return 'sd:'+n;
-  return n;
-}
-
 async function saveScript(){
   const raw=document.getElementById('editorName').value.trim();
-  const storage=document.getElementById('editorStorage').value;
-  const name=scriptRefName(raw, storage);
+  const name=raw;
   const content=document.getElementById('editorBody').value;
   if(!name){log('Enter a filename');return;}
   const fd=new FormData();
   fd.append('name',name);
   fd.append('content',content);
-  fd.append('storage', storage);
   const r=await fetch('/script',{method:'POST',body:fd,headers:duckHeaders()});
   log(await r.text());
   await loadList();
@@ -852,8 +815,7 @@ async function saveScript(){
 
 async function runEditorScript(){
   const raw=document.getElementById('editorName').value.trim();
-  const storage=document.getElementById('editorStorage').value;
-  const name=scriptRefName(raw, storage);
+  const name=raw;
   if(!name){log('Enter a filename');return;}
   await saveScript();
   await runScript(name);
@@ -885,14 +847,10 @@ async function refreshStatus(){
     document.getElementById('autorunVal').textContent=s.autorunEnabled ? (s.autorunScript||'') : 'disabled';
     document.getElementById('autorun').value=s.autorunScript||'';
     setChip(document.getElementById('chipRunning'), s.running?'Running':'Idle', s.running?'good':'subtle');
-    const chipSd=document.getElementById('chipSD');
-    if(chipSd) setChip(chipSd, s.sdReady?'SD OK':'No SD', s.sdReady?'good':'subtle');
     const chipHid=document.getElementById('chipHID');
     if(chipHid) setChip(chipHid, s.hid?'HID on':'HID off', s.hid?'good':'subtle');
     const runEl=document.getElementById('runLineVal');
     if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ line '+s.line) : '—';
-    const chipSt=document.getElementById('chipStorage');
-    if(chipSt) setChip(chipSt, s.storage?'MSC on':'MSC off', s.storage?'good':'subtle');
   }catch(e){
     setChip(document.getElementById('chipRunning'), 'Offline', 'bad');
   }
@@ -910,7 +868,7 @@ async function loadLibraryList(){
     if(!items.length){
       const empty=document.createElement('li');
       empty.className='muted';
-      empty.textContent='No scripts. Flash SPIFFS data or use built-in examples after reboot.';
+      empty.textContent='No scripts are available. Upload a script or restart the device to install built-in examples.';
       ul.appendChild(empty);
       return;
     }
@@ -957,8 +915,7 @@ document.getElementById('uploadForm').addEventListener('submit',async(e)=>{
   if(!f){log('No file selected');return;}
   const fd=new FormData();
   fd.append('file', f);
-  const dest=document.getElementById('uploadStorage')?.value||'spiffs';
-  const r=await fetch('/upload?storage='+encodeURIComponent(dest),{method:'POST',body:fd,headers:duckHeaders()});
+  const r=await fetch('/upload',{method:'POST',body:fd,headers:duckHeaders()});
   log(await r.text());
   await loadList();
 });
@@ -1022,8 +979,6 @@ async function loadSettings(){
   document.getElementById('channel').value=s.channel||1;
   if(document.getElementById('stealth')) document.getElementById('stealth').checked=!!s.stealth;
   if(document.getElementById('hidden_ap')) document.getElementById('hidden_ap').checked=!!s.hidden_ap;
-  if(document.getElementById('disable_led')) document.getElementById('disable_led').checked=!!s.disable_led;
-  if(document.getElementById('led_color')) document.getElementById('led_color').value=s.led_color||'#000028';
   if(document.getElementById('web_password')) document.getElementById('web_password').value=s.web_password||'';
   if(document.getElementById('autorun_delay_min')) document.getElementById('autorun_delay_min').value=s.autorun_delay_min||0;
   if(document.getElementById('autorun_delay_max')) document.getElementById('autorun_delay_max').value=s.autorun_delay_max||0;
@@ -1035,44 +990,20 @@ async function saveSettings(){
   fd.append('channel',document.getElementById('channel').value);
   if(document.getElementById('stealth')) fd.append('stealth',document.getElementById('stealth').checked?'1':'0');
   if(document.getElementById('hidden_ap')) fd.append('hidden_ap',document.getElementById('hidden_ap').checked?'1':'0');
-  if(document.getElementById('disable_led')) fd.append('disable_led',document.getElementById('disable_led').checked?'1':'0');
-  if(document.getElementById('led_color')) fd.append('led_color',document.getElementById('led_color').value);
   if(document.getElementById('web_password')) fd.append('web_password',document.getElementById('web_password').value);
   if(document.getElementById('autorun_delay_min')) fd.append('autorun_delay_min',document.getElementById('autorun_delay_min').value);
   if(document.getElementById('autorun_delay_max')) fd.append('autorun_delay_max',document.getElementById('autorun_delay_max').value);
   const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
   log(await r.text());
 }
-let ledColorTimer=null;
-function scheduleLedColorApply(){
-  const el=document.getElementById('led_color');
-  if(!el) return;
-  clearTimeout(ledColorTimer);
-  ledColorTimer=setTimeout(applyLedColor,150);
-}
-async function applyLedColor(){
-  const el=document.getElementById('led_color');
-  if(!el) return;
-  const fd=new FormData();
-  fd.append('color',el.value);
-  try{
-    const r=await fetch('/led',{method:'POST',body:fd,headers:duckHeaders()});
-    log(await r.text());
-  }catch(e){
-    log('LED color error: '+(e?.message||String(e)));
-  }
-}
 loadSettings();
-const ledColorEl=document.getElementById('led_color');
-if(ledColorEl){
-  ledColorEl.addEventListener('input',scheduleLedColorApply);
-  ledColorEl.addEventListener('change',applyLedColor);
-}
 )rawliteral";
 
 static const char TERMINAL_JS[] PROGMEM = R"rawliteral(
 const out=document.getElementById('out');const cmd=document.getElementById('cmd');
-const ws=new WebSocket(`ws://${location.host}/ws`);
+const wsPw=sessionStorage.getItem('duckPw')||'';
+const wsUrl=`ws://${location.host}/ws${wsPw?'?pw='+encodeURIComponent(wsPw):''}`;
+const ws=new WebSocket(wsUrl);
 ws.onmessage=e=>{out.textContent+=e.data+"\n";out.scrollTop=out.scrollHeight;};
 document.getElementById('host').textContent=location.host;
 function clearOut(){out.textContent='';}

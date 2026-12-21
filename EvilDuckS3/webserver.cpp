@@ -10,11 +10,9 @@
 #include "script_log.h"
 #include "script_library.h"
 #include "attackmode.h"
-#include "led.h"
 
 #include <WiFi.h>
 #include <SPIFFS.h>
-#include <SD.h>
 #include <ESPAsyncWebServer.h>
 #include <Update.h>
 
@@ -23,6 +21,7 @@ static AsyncWebSocket ws("/ws");
 static File uploadFile;
 static bool uploadRejected = false;
 static bool fwUpdateOk = false;
+static bool fwUpdateRejected = false;
 static AsyncWebSocketClient *activeWsClient = nullptr;
 
 static bool checkAuth(AsyncWebServerRequest *req) {
@@ -45,13 +44,10 @@ static bool isScriptFile(const String &filename) {
   return filename.endsWith(".txt") || filename.endsWith(".duck");
 }
 
-static String scriptBaseName(const String &name) {
-  if (name.startsWith("sd:") || name.startsWith("SD:")) return name.substring(3);
-  return name;
-}
-
 static bool isSafeScriptName(const String &name) {
-  String base = scriptBaseName(name);
+  String base = name;
+  int slash = base.lastIndexOf('/');
+  if (slash >= 0) base = base.substring(slash + 1);
   if (!base.length() || !isScriptFile(base)) return false;
   if (base.indexOf("..") >= 0 || base.indexOf('\\') >= 0) return false;
   for (size_t i = 0; i < base.length(); ++i) {
@@ -71,20 +67,6 @@ static bool parseScriptParam(const String &name, storage::Ref &ref) {
   return true;
 }
 
-static bool wantsSdStorage(AsyncWebServerRequest *req) {
-  if (req->hasParam("storage")) {
-    String v = req->getParam("storage")->value();
-    v.toLowerCase();
-    return v == "sd";
-  }
-  if (req->hasParam("storage", true)) {
-    String v = req->getParam("storage", true)->value();
-    v.toLowerCase();
-    return v == "sd";
-  }
-  return false;
-}
-
 static String getContentType(const String &filename) {
   if (filename.endsWith(".html")) return "text/html";
   if (filename.endsWith(".css"))  return "text/css";
@@ -93,6 +75,30 @@ static String getContentType(const String &filename) {
   if (filename.endsWith(".jpg"))  return "image/jpeg";
   if (filename.endsWith(".ico"))  return "image/x-icon";
   return "text/plain";
+}
+
+static String jsonEscape(const String &value) {
+  static const char HEX_DIGITS[] = "0123456789abcdef";
+  String escaped;
+  escaped.reserve(value.length() + 8);
+  for (size_t i = 0; i < value.length(); ++i) {
+    uint8_t c = static_cast<uint8_t>(value[i]);
+    if (c == 34 || c == 92) {
+      escaped += static_cast<char>(92);
+      escaped += static_cast<char>(c);
+    } else if (c == 8 || c == 9 || c == 10 || c == 12 || c == 13) {
+      escaped += static_cast<char>(92);
+      escaped += (c == 8) ? "b" : (c == 9) ? "t" : (c == 10) ? "n" : (c == 12) ? "f" : "r";
+    } else if (c < 0x20) {
+      escaped += static_cast<char>(92);
+      escaped += "u00";
+      escaped += HEX_DIGITS[(c >> 4) & 0x0F];
+      escaped += HEX_DIGITS[c & 0x0F];
+    } else {
+      escaped += static_cast<char>(c);
+    }
+  }
+  return escaped;
 }
 
 static bool loadScriptBody(const String &filename, String &body, String &err, int &httpCode);
@@ -131,6 +137,7 @@ static void handleExecLog(AsyncWebServerRequest *req) {
 }
 
 static void handleStorageInfo(AsyncWebServerRequest *req) {
+  if (!checkAuth(req)) { sendAuthRequired(req); return; }
   req->send(200, "application/json", storage::infoJson());
 }
 
@@ -260,15 +267,6 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   if (req->hasParam("hidden_ap", true)) {
     settings::setHiddenAp(req->getParam("hidden_ap", true)->value() == "1");
   }
-  if (req->hasParam("disable_led", true)) {
-    settings::setDisableLed(req->getParam("disable_led", true)->value() == "1");
-  }
-  if (req->hasParam("led_color", true)) {
-    if (!settings::setLedColorHex(req->getParam("led_color", true)->value())) {
-      req->send(400, "text/plain", "Invalid LED color");
-      return;
-    }
-  }
   if (req->hasParam("web_password", true)) {
     settings::setWebPassword(req->getParam("web_password", true)->value());
   }
@@ -279,27 +277,19 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   }
 
   settings::save();
-  if (settings::getDisableLed()) {
-    led::setColor(0, 0, 0);
-  } else if (!duckscript::running()) {
-    uint32_t color = settings::getLedColor();
-    led::setColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
-  }
   req->send(200, "text/plain", "OK (reboot to apply hidden AP)");
 }
 
 static void handleGetSettings(AsyncWebServerRequest *req) {
   if (!checkAuth(req)) { sendAuthRequired(req); return; }
   String json = "{";
-  json += "\"ssid\":\"" + settings::getSSID() + "\",";
-  json += "\"password\":\"" + settings::getPassword() + "\",";
+  json += "\"ssid\":\"" + jsonEscape(settings::getSSID()) + "\",";
+  json += "\"password\":\"" + jsonEscape(settings::getPassword()) + "\",";
   json += "\"channel\":" + String(settings::getChannel()) + ",";
-  json += "\"autorun_script\":\"" + settings::getAutorun() + "\",";
+  json += "\"autorun_script\":\"" + jsonEscape(settings::getAutorun()) + "\",";
   json += "\"stealth\":" + String(settings::getStealthMode() ? "true" : "false") + ",";
   json += "\"hidden_ap\":" + String(settings::getHiddenAp() ? "true" : "false") + ",";
-  json += "\"disable_led\":" + String(settings::getDisableLed() ? "true" : "false") + ",";
-  json += "\"led_color\":\"" + settings::getLedColorHex() + "\",";
-  json += "\"web_password\":\"" + settings::getWebPassword() + "\",";
+  json += "\"web_password\":\"" + jsonEscape(settings::getWebPassword()) + "\",";
   json += "\"autorun_delay_min\":" + String(settings::getAutorunDelayMin()) + ",";
   json += "\"autorun_delay_max\":" + String(settings::getAutorunDelayMax());
   json += "}";
@@ -321,22 +311,12 @@ static void onUpload(AsyncWebServerRequest *request, String filename, size_t ind
       return;
     }
     storage::Ref ref;
-    if (wantsSdStorage(request)) {
-      if (!storage::parseRef("sd:" + scriptBaseName(filename), ref)) {
-        uploadRejected = true;
-        request->send(400, "text/plain", "SD not available");
-        return;
-      }
-#if SD_ENABLED
-      uploadFile = SD.open(ref.path, FILE_WRITE);
-#else
+    if (!storage::parseRef(filename, ref)) {
       uploadRejected = true;
-      request->send(400, "text/plain", "SD disabled");
+      request->send(400, "text/plain", "Invalid script name");
       return;
-#endif
-    } else {
-      uploadFile = SPIFFS.open("/" + scriptBaseName(filename), FILE_WRITE);
     }
+    uploadFile = SPIFFS.open(ref.path, FILE_WRITE);
     if (!uploadFile) {
       uploadRejected = true;
       request->send(500, "text/plain", "Open failed");
@@ -345,7 +325,12 @@ static void onUpload(AsyncWebServerRequest *request, String filename, size_t ind
   }
 
   if (!uploadRejected && uploadFile) {
-    uploadFile.write(data, len);
+    size_t written = uploadFile.write(data, len);
+    if (written != len) {
+      uploadRejected = true;
+      uploadFile.close();
+      request->send(500, "text/plain", "Write failed");
+    }
   }
 
   if (final) {
@@ -361,20 +346,25 @@ static void onFirmwareUpload(AsyncWebServerRequest *request, String filename, si
   (void)filename;
   if (!index) {
     fwUpdateOk = false;
+    fwUpdateRejected = !checkAuth(request);
+    if (fwUpdateRejected) return;
     if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
-      request->send(500, "text/plain", "Update begin failed");
+      fwUpdateRejected = true;
       return;
     }
   }
 
+  if (fwUpdateRejected) return;
+
   if (Update.write(data, len) != len) {
     Update.abort();
-    request->send(500, "text/plain", "Update write failed");
+    fwUpdateRejected = true;
     return;
   }
 
   if (final) {
     fwUpdateOk = Update.end(true);
+    if (!fwUpdateOk) fwUpdateRejected = true;
   }
 }
 
@@ -386,46 +376,21 @@ static void handleStatus(AsyncWebServerRequest *req) {
   json += ",\"autorunEnabled\":";
   json += settings::autorunEnabled() ? "true" : "false";
   json += ",\"autorunScript\":\"";
-  json += settings::getAutorun();
+  json += jsonEscape(settings::getAutorun());
   json += "\",\"ssid\":\"";
-  json += settings::getSSID();
+  json += jsonEscape(settings::getSSID());
   json += "\",\"channel\":";
   json += String(settings::getChannel());
-  json += ",\"sdReady\":";
-  json += storage::sdReady() ? "true" : "false";
   json += ",\"script\":\"";
-  json += duckscript::runningScript();
+  json += jsonEscape(duckscript::runningScript());
   json += "\",\"line\":";
   json += String(duckscript::currentLine());
   json += ",\"lastError\":\"";
-  json += duckscript::lastError();
+  json += jsonEscape(duckscript::lastError());
   json += "\",\"hid\":";
   json += attackmode::hidEnabled() ? "true" : "false";
-  json += ",\"storage\":";
-  json += attackmode::storageEnabled() ? "true" : "false";
   json += "}";
   req->send(200, "application/json", json);
-}
-
-static void handleSetLed(AsyncWebServerRequest *req) {
-  if (!checkAuth(req)) { sendAuthRequired(req); return; }
-  if (!req->hasParam("color", true)) {
-    req->send(400, "text/plain", "Missing color");
-    return;
-  }
-  if (!settings::setLedColorHex(req->getParam("color", true)->value())) {
-    req->send(400, "text/plain", "Invalid LED color");
-    return;
-  }
-  settings::save();
-  if (settings::getDisableLed()) {
-    led::setColor(0, 0, 0);
-    req->send(200, "text/plain", "Saved (LED disabled)");
-    return;
-  }
-  uint32_t color = settings::getLedColor();
-  led::setColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
-  req->send(200, "text/plain", "LED color saved");
 }
 
 static bool loadScriptBody(const String &filename, String &body, String &err, int &httpCode) {
@@ -499,20 +464,9 @@ static void handleSaveScript(AsyncWebServerRequest *req) {
     return;
   }
   storage::Ref ref;
-  if (wantsSdStorage(req)) {
-    String sdName = filename;
-    if (!sdName.startsWith("sd:") && !sdName.startsWith("SD:")) {
-      sdName = "sd:" + scriptBaseName(filename);
-    }
-    if (!parseScriptParam(sdName, ref)) {
-      req->send(400, "text/plain", "SD not available");
-      return;
-    }
-  } else {
-    if (!parseScriptParam(filename, ref)) {
-      req->send(400, "text/plain", "Invalid name");
-      return;
-    }
+  if (!parseScriptParam(filename, ref)) {
+    req->send(400, "text/plain", "Invalid name");
+    return;
   }
   String content = req->getParam("content", true)->value();
   if (!storage::writeFile(ref, content)) {
@@ -561,49 +515,49 @@ static void onWsEvent(AsyncWebSocket *serverPtr, AsyncWebSocketClient *client,
 static void handleStatic(AsyncWebServerRequest *req) {
   String path = req->url();
   if (path == "/" || path == "/index.html" || path == "/index.htm") {
-    req->send_P(200, "text/html", INDEX_HTML);
+    req->send(200, "text/html", INDEX_HTML);
     return;
   }
   if (path == "/settings.html") {
-    req->send_P(200, "text/html", SETTINGS_HTML);
+    req->send(200, "text/html", SETTINGS_HTML);
     return;
   }
   if (path == "/terminal.html") {
-    req->send_P(200, "text/html", TERMINAL_HTML);
+    req->send(200, "text/html", TERMINAL_HTML);
     return;
   }
   if (path == "/credits.html") {
-    req->send_P(200, "text/html", CREDITS_HTML);
+    req->send(200, "text/html", CREDITS_HTML);
     return;
   }
   if (path == "/error404.html") {
-    req->send_P(404, "text/html", ERROR404_HTML);
+    req->send(404, "text/html", ERROR404_HTML);
     return;
   }
   if (path == "/style.css") {
-    req->send_P(200, "text/css", STYLE_CSS);
+    req->send(200, "text/css", STYLE_CSS);
     return;
   }
   if (path == "/index.js") {
-    req->send_P(200, "application/javascript", INDEX_JS);
+    req->send(200, "application/javascript", INDEX_JS);
     return;
   }
   if (path == "/script.js") {
-    req->send_P(200, "application/javascript", INDEX_JS);
+    req->send(200, "application/javascript", INDEX_JS);
     return;
   }
   if (path == "/settings.js") {
-    req->send_P(200, "application/javascript", SETTINGS_JS);
+    req->send(200, "application/javascript", SETTINGS_JS);
     return;
   }
   if (path == "/terminal.js") {
-    req->send_P(200, "application/javascript", TERMINAL_JS);
+    req->send(200, "application/javascript", TERMINAL_JS);
     return;
   }
   if (SPIFFS.exists(path)) {
     req->send(SPIFFS, path, getContentType(path));
   } else {
-    req->send_P(404, "text/html", ERROR404_HTML);
+    req->send(404, "text/html", ERROR404_HTML);
   }
 }
 
@@ -630,7 +584,6 @@ void begin() {
   server.on("/delete", HTTP_GET, handleDeleteScript);
   server.on("/run", HTTP_GET, handleRunScript);
   server.on("/status", HTTP_GET, handleStatus);
-  server.on("/led", HTTP_POST, handleSetLed);
   server.on("/settings", HTTP_GET, handleGetSettings);
   server.on("/settings", HTTP_POST, handleSaveSettings);
   server.on("/send", HTTP_POST, handleSendLine);
@@ -639,7 +592,11 @@ void begin() {
             onUpload);
   server.on("/update", HTTP_POST,
             [](AsyncWebServerRequest *request) {
-              if (fwUpdateOk) {
+              if (!checkAuth(request)) {
+                request->send(401, "text/plain", "Unauthorized");
+                return;
+              }
+              if (fwUpdateOk && !fwUpdateRejected) {
                 request->send(200, "text/plain", "OK");
                 delay(100);
                 ESP.restart();
@@ -649,6 +606,9 @@ void begin() {
             },
             onFirmwareUpload);
 
+  ws.handleHandshake([](AsyncWebServerRequest *request) {
+    return checkAuth(request);
+  });
   ws.onEvent(onWsEvent);
   server.addHandler(&ws);
   server.onNotFound(handleStatic);
