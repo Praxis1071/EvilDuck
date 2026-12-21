@@ -33,7 +33,7 @@ jobs:
           import pathlib, re, subprocess
           source = pathlib.Path("EvilDuckS3/webfiles.h").read_text()
           blocks = dict(re.findall(
-              r'static const char (\w+)\\[\\] PROGMEM = R"rawliteral\\((.*?)\\)rawliteral";',
+              r'static const char (\w+)\[\] PROGMEM = R"rawliteral\((.*?)\)rawliteral";',
               source, re.S
           ))
           pages = {
@@ -47,8 +47,8 @@ jobs:
               js_path = pathlib.Path("/tmp") / f"{js_name}.js"
               js_path.write_text(js)
               subprocess.run(["node", "--check", str(js_path)], check=True)
-              ids = set(re.findall(r'\\bid=["\\']([^"\\']+)["\\']', html))
-              refs = set(re.findall(r"getElementById\\(['\\"]([^'\\"]+)['\\"]\\)", js))
+              ids = set(re.findall(r"""\bid=["']([^"']+)["']""", html))
+              refs = set(re.findall(r"""getElementById\(['"]([^'"]+)['"]\)""", js))
               missing = sorted(refs - ids)
               if missing:
                   raise SystemExit(f"{js_name}: HTML ID missing: {missing}")
