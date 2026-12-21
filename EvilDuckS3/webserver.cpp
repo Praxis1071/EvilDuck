@@ -10,7 +10,6 @@
 #include "script_log.h"
 #include "script_library.h"
 #include "attackmode.h"
-#include "led.h"
 
 #include <WiFi.h>
 #include <SPIFFS.h>
@@ -244,15 +243,6 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   if (req->hasParam("hidden_ap", true)) {
     settings::setHiddenAp(req->getParam("hidden_ap", true)->value() == "1");
   }
-  if (req->hasParam("disable_led", true)) {
-    settings::setDisableLed(req->getParam("disable_led", true)->value() == "1");
-  }
-  if (req->hasParam("led_color", true)) {
-    if (!settings::setLedColorHex(req->getParam("led_color", true)->value())) {
-      req->send(400, "text/plain", "Invalid LED color");
-      return;
-    }
-  }
   if (req->hasParam("web_password", true)) {
     settings::setWebPassword(req->getParam("web_password", true)->value());
   }
@@ -263,12 +253,6 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   }
 
   settings::save();
-  if (settings::getDisableLed()) {
-    led::setColor(0, 0, 0);
-  } else if (!duckscript::running()) {
-    uint32_t color = settings::getLedColor();
-    led::setColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
-  }
   req->send(200, "text/plain", "OK (reboot to apply hidden AP)");
 }
 
@@ -281,8 +265,6 @@ static void handleGetSettings(AsyncWebServerRequest *req) {
   json += "\"autorun_script\":\"" + settings::getAutorun() + "\",";
   json += "\"stealth\":" + String(settings::getStealthMode() ? "true" : "false") + ",";
   json += "\"hidden_ap\":" + String(settings::getHiddenAp() ? "true" : "false") + ",";
-  json += "\"disable_led\":" + String(settings::getDisableLed() ? "true" : "false") + ",";
-  json += "\"led_color\":\"" + settings::getLedColorHex() + "\",";
   json += "\"web_password\":\"" + settings::getWebPassword() + "\",";
   json += "\"autorun_delay_min\":" + String(settings::getAutorunDelayMin()) + ",";
   json += "\"autorun_delay_max\":" + String(settings::getAutorunDelayMax());
@@ -390,27 +372,6 @@ static void handleStatus(AsyncWebServerRequest *req) {
   json += attackmode::hidEnabled() ? "true" : "false";
   json += "}";
   req->send(200, "application/json", json);
-}
-
-static void handleSetLed(AsyncWebServerRequest *req) {
-  if (!checkAuth(req)) { sendAuthRequired(req); return; }
-  if (!req->hasParam("color", true)) {
-    req->send(400, "text/plain", "Missing color");
-    return;
-  }
-  if (!settings::setLedColorHex(req->getParam("color", true)->value())) {
-    req->send(400, "text/plain", "Invalid LED color");
-    return;
-  }
-  settings::save();
-  if (settings::getDisableLed()) {
-    led::setColor(0, 0, 0);
-    req->send(200, "text/plain", "Saved (LED disabled)");
-    return;
-  }
-  uint32_t color = settings::getLedColor();
-  led::setColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
-  req->send(200, "text/plain", "LED color saved");
 }
 
 static bool loadScriptBody(const String &filename, String &body, String &err, int &httpCode) {
@@ -604,7 +565,6 @@ void begin() {
   server.on("/delete", HTTP_GET, handleDeleteScript);
   server.on("/run", HTTP_GET, handleRunScript);
   server.on("/status", HTTP_GET, handleStatus);
-  server.on("/led", HTTP_POST, handleSetLed);
   server.on("/settings", HTTP_GET, handleGetSettings);
   server.on("/settings", HTTP_POST, handleSaveSettings);
   server.on("/send", HTTP_POST, handleSendLine);
