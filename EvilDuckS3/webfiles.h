@@ -1029,7 +1029,9 @@ if(ledColorEl){
 
 static const char TERMINAL_JS[] PROGMEM = R"rawliteral(
 const out=document.getElementById('out');const cmd=document.getElementById('cmd');
-const ws=new WebSocket(`ws://${location.host}/ws`);
+const wsPw=sessionStorage.getItem('duckPw')||'';
+const wsUrl=`ws://${location.host}/ws${wsPw?'?pw='+encodeURIComponent(wsPw):''}`;
+const ws=new WebSocket(wsUrl);
 ws.onmessage=e=>{out.textContent+=e.data+"\n";out.scrollTop=out.scrollHeight;};
 document.getElementById('host').textContent=location.host;
 function clearOut(){out.textContent='';}
