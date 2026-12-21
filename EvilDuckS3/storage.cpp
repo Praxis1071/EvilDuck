@@ -155,12 +155,29 @@ String listAllScriptsJson() {
 }
 
 String infoJson() {
-  String json = "{\\"spiffs\\":{\\"total\\":";
+  String json = "{";
+  json += static_cast<char>(34);
+  json += "spiffs";
+  json += static_cast<char>(34);
+  json += ":{";
+  json += static_cast<char>(34);
+  json += "total";
+  json += static_cast<char>(34);
+  json += ":";
   json += String(spiffs::size());
-  json += ",\\"used\\":";
+  json += ",";
+  json += static_cast<char>(34);
+  json += "used";
+  json += static_cast<char>(34);
+  json += ":";
   json += String(spiffs::usedBytes());
-  json += ",\\"free\\":";
-  json += String(spiffs::freeBytes()) + "}}";
+  json += ",";
+  json += static_cast<char>(34);
+  json += "free";
+  json += static_cast<char>(34);
+  json += ":";
+  json += String(spiffs::freeBytes());
+  json += "}}";
   return json;
 }
 
