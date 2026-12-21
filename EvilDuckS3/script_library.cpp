@@ -29,15 +29,15 @@ static const ExampleScript EXAMPLES[] = {
    "STRING echo EvilDuck was here\n"
    "ENTER\n"},
   {"examples/save_log.txt",
-   "REM Device file I/O example (writes to SD)\n"
+   "REM Save and read a small file in internal flash\n"
    "VAR $msg = captured\n"
-   "SAVE sd:loot.txt STRING $msg\n"
-   "APPEND sd:loot.txt STRING \\nmore data\n"},
-  {"examples/attackmode_demo.txt",
-   "REM Toggle USB modes (HID + storage)\n"
-   "ATTACKMODE HID STORAGE\n"
+   "SAVE logs.txt STRING $msg\n"
+   "APPEND logs.txt STRING \\nmore data\n"},
+  {"examples/hid_demo.txt",
+   "REM HID demonstration; test only on a device you own\n"
+   "ATTACKMODE HID\n"
    "DELAY 1000\n"
-   "STRING storage and keyboard active\n"},
+   "STRING EvilDuck HID test\n"},
   {"windows/hacker_terminals_3_monitors.txt",
    "REM Windows - open three hacker terminal graphics on each monitor\n"
    "DEFAULTDELAY 50\n"
