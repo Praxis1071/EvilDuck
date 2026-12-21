@@ -13,8 +13,8 @@ Storage
 Scripts are stored in the ESP32-S3 internal flash using SPIFFS.
 The web panel can upload, edit, save, list, delete and run .txt/.duck files.
 
-To synchronize script sources into the PlatformIO filesystem image:
-  bash scripts/sync_to_data.sh
+From the repository root, synchronize script sources into the PlatformIO filesystem image:
+  bash EvilDuckS3/scripts/sync_to_data.sh
   pio run -e esp32-s3-n16r8 -t buildfs
   pio run -e esp32-s3-n16r8 -t uploadfs
 
