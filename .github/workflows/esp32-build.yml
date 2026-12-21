@@ -59,6 +59,18 @@ jobs:
               if missing_handlers:
                   raise SystemExit(f"{js_name}: HTML handler missing: {missing_handlers}")
               print(f"{js_name}: syntax, {len(refs)} element IDs and {len(handlers)} handlers OK")
+          server = pathlib.Path("EvilDuckS3/webserver.cpp").read_text()
+          routes = set(re.findall(r"""server\\.on\\(["']([^"']+)["']""", server))
+          api_paths = set()
+          for name in pages:
+              api_paths.update(re.findall(
+                  r"""(?:fetch|requestText|settingsRequest)\\(["'](/[^?'"]+)""",
+                  blocks[name]
+              ))
+          missing_routes = sorted(api_paths - routes)
+          if missing_routes:
+              raise SystemExit(f"Web panel API route missing: {missing_routes}")
+          print(f"Web panel API routes: {len(api_paths)} OK")
           PY
       - name: Build firmware
         run: pio run -e esp32-s3-n16r8
