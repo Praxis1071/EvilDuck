@@ -850,7 +850,7 @@ async function refreshStatus(){
     const chipHid=document.getElementById('chipHID');
     if(chipHid) setChip(chipHid, s.hid?'HID açık':'HID kapalı', s.hid?'good':'subtle');
     const runEl=document.getElementById('runLineVal');
-    if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ line '+s.line) : '—';
+    if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ satır '+s.line) : '—';
   }catch(e){
     setChip(document.getElementById('chipÇalışıyor'), 'Çevrimdışı', 'bad');
   }
