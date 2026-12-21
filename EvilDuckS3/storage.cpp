@@ -46,7 +46,7 @@ String normalizedFileName(const String &rawName) {
 }
 
 void appendJsonString(String &json, const String &value) {
-  static const char HEX[] = "0123456789abcdef";
+  static const char HEX_DIGITS[] = "0123456789abcdef";
   json += '"';
   for (size_t i = 0; i < value.length(); ++i) {
     uint8_t c = static_cast<uint8_t>(value[i]);
@@ -55,13 +55,29 @@ void appendJsonString(String &json, const String &value) {
       json += static_cast<char>(c);
     } else if (c < 0x20) {
       json += "\\u00";
-      json += HEX[(c >> 4) & 0x0F];
-      json += HEX[c & 0x0F];
+      json += HEX_DIGITS[(c >> 4) & 0x0F];
+      json += HEX_DIGITS[c & 0x0F];
     } else {
       json += static_cast<char>(c);
     }
   }
   json += '"';
+}
+
+void appendScriptsFromDir(File directory, String &json, bool &first, uint8_t depth) {
+  if (!directory || depth > 8) return;
+  File entry = directory.openNextFile();
+  while (entry) {
+    String path = normalizedFileName(String(entry.path()));
+    if (entry.isDirectory()) {
+      appendScriptsFromDir(entry, json, first, depth + 1);
+    } else if (isScriptFile(path)) {
+      if (!first) json += ",";
+      first = false;
+      appendJsonString(json, path.substring(1));
+    }
+    entry = directory.openNextFile();
+  }
 }
 
 }
@@ -139,17 +155,7 @@ String listAllScriptsJson() {
   bool first = true;
   File root = SPIFFS.open("/");
   if (!root) return "[]";
-
-  File entry = root.openNextFile();
-  while (entry) {
-    String path = normalizedFileName(String(entry.path()));
-    if (isScriptFile(path)) {
-      if (!first) json += ",";
-      first = false;
-      appendJsonString(json, path.substring(1));
-    }
-    entry = root.openNextFile();
-  }
+  appendScriptsFromDir(root, json, first, 0);
   json += "]";
   return json;
 }
