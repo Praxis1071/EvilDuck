@@ -92,7 +92,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
             <input class="input" type="file" id="file" name="file" accept=".txt,.duck" required />
           </label>
           <button class="btn primary" type="submit">Yükle</button>
-          <div class="hint">Şunları kullanın <code class="mono">.txt</code> or <code class="mono">.duck</code>.</div>
+          <div class="hint">Şu dosya türlerini kullanın: <code class="mono">.txt</code> veya <code class="mono">.duck</code>.</div>
         </form>
       </section>
 
