@@ -317,7 +317,12 @@ static void onUpload(AsyncWebServerRequest *request, String filename, size_t ind
   }
 
   if (!uploadRejected && uploadFile) {
-    uploadFile.write(data, len);
+    size_t written = uploadFile.write(data, len);
+    if (written != len) {
+      uploadRejected = true;
+      uploadFile.close();
+      request->send(500, "text/plain", "Write failed");
+    }
   }
 
   if (final) {
