@@ -77,6 +77,30 @@ static String getContentType(const String &filename) {
   return "text/plain";
 }
 
+static String jsonEscape(const String &value) {
+  static const char HEX_DIGITS[] = "0123456789abcdef";
+  String escaped;
+  escaped.reserve(value.length() + 8);
+  for (size_t i = 0; i < value.length(); ++i) {
+    uint8_t c = static_cast<uint8_t>(value[i]);
+    if (c == 34 || c == 92) {
+      escaped += static_cast<char>(92);
+      escaped += static_cast<char>(c);
+    } else if (c == 8 || c == 9 || c == 10 || c == 12 || c == 13) {
+      escaped += static_cast<char>(92);
+      escaped += (c == 8) ? "b" : (c == 9) ? "t" : (c == 10) ? "n" : (c == 12) ? "f" : "r";
+    } else if (c < 0x20) {
+      escaped += static_cast<char>(92);
+      escaped += "u00";
+      escaped += HEX_DIGITS[(c >> 4) & 0x0F];
+      escaped += HEX_DIGITS[c & 0x0F];
+    } else {
+      escaped += static_cast<char>(c);
+    }
+  }
+  return escaped;
+}
+
 static bool loadScriptBody(const String &filename, String &body, String &err, int &httpCode);
 
 static void handleListScripts(AsyncWebServerRequest *req) {
@@ -259,13 +283,13 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
 static void handleGetSettings(AsyncWebServerRequest *req) {
   if (!checkAuth(req)) { sendAuthRequired(req); return; }
   String json = "{";
-  json += "\"ssid\":\"" + settings::getSSID() + "\",";
-  json += "\"password\":\"" + settings::getPassword() + "\",";
+  json += "\"ssid\":\"" + jsonEscape(settings::getSSID()) + "\",";
+  json += "\"password\":\"" + jsonEscape(settings::getPassword()) + "\",";
   json += "\"channel\":" + String(settings::getChannel()) + ",";
-  json += "\"autorun_script\":\"" + settings::getAutorun() + "\",";
+  json += "\"autorun_script\":\"" + jsonEscape(settings::getAutorun()) + "\",";
   json += "\"stealth\":" + String(settings::getStealthMode() ? "true" : "false") + ",";
   json += "\"hidden_ap\":" + String(settings::getHiddenAp() ? "true" : "false") + ",";
-  json += "\"web_password\":\"" + settings::getWebPassword() + "\",";
+  json += "\"web_password\":\"" + jsonEscape(settings::getWebPassword()) + "\",";
   json += "\"autorun_delay_min\":" + String(settings::getAutorunDelayMin()) + ",";
   json += "\"autorun_delay_max\":" + String(settings::getAutorunDelayMax());
   json += "}";
@@ -352,17 +376,17 @@ static void handleStatus(AsyncWebServerRequest *req) {
   json += ",\"autorunEnabled\":";
   json += settings::autorunEnabled() ? "true" : "false";
   json += ",\"autorunScript\":\"";
-  json += settings::getAutorun();
+  json += jsonEscape(settings::getAutorun());
   json += "\",\"ssid\":\"";
-  json += settings::getSSID();
+  json += jsonEscape(settings::getSSID());
   json += "\",\"channel\":";
   json += String(settings::getChannel());
   json += ",\"script\":\"";
-  json += duckscript::runningScript();
+  json += jsonEscape(duckscript::runningScript());
   json += "\",\"line\":";
   json += String(duckscript::currentLine());
   json += ",\"lastError\":\"";
-  json += duckscript::lastError();
+  json += jsonEscape(duckscript::lastError());
   json += "\",\"hid\":";
   json += attackmode::hidEnabled() ? "true" : "false";
   json += "}";
