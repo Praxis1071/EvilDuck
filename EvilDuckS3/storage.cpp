@@ -18,7 +18,7 @@ String cleanName(const String &input) {
 
 bool isSafePath(const String &name) {
   if (!name.length() || name.length() > 128 ||
-      name.indexOf(':') >= 0 || name.indexOf('\\\\') >= 0 ||
+      name.indexOf(':') >= 0 || name.indexOf(static_cast<char>(92)) >= 0 ||
       name.indexOf("//") >= 0) return false;
 
   int segmentStart = 0;
@@ -50,8 +50,8 @@ void appendJsonString(String &json, const String &value) {
   json += '"';
   for (size_t i = 0; i < value.length(); ++i) {
     uint8_t c = static_cast<uint8_t>(value[i]);
-    if (c == '"' || c == '\\\\') {
-      json += '\\\\';
+    if (c == '"' || c == 92) {
+      json += static_cast<char>(92);
       json += static_cast<char>(c);
     } else if (c < 0x20) {
       json += "\\u00";
