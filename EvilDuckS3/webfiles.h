@@ -131,7 +131,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
     <section id="tab-library" class="tabpanel grid" role="tabpanel" hidden>
       <section class="card span2">
         <div class="cardhead"><h2>Script library</h2><button class="btn" onclick="loadLibraryList()">Refresh</button></div>
-        <p class="hint muted">Built-in examples plus scripts on SPIFFS (flash data/ with Sketch Data Upload).</p>
+        <p class="hint muted">Built-in examples and scripts stored in internal flash (SPIFFS).</p>
         <ul id="library" class="list"></ul>
       </section>
     </section>
@@ -732,7 +732,7 @@ function renderList(){
   if(!list.length){
     const empty=document.createElement('div');
     empty.className='muted';
-    empty.textContent=q?'No matches.':'No scripts on device. Flash data/ (Sketch Data Upload), upload a file, or enter Web UI password if set.';
+    empty.textContent=q?'No matches.':'No scripts on device. Upload a script or enter the Web UI password if set.';
     ul.appendChild(empty);
     return;
   }
@@ -868,7 +868,7 @@ async function loadLibraryList(){
     if(!items.length){
       const empty=document.createElement('li');
       empty.className='muted';
-      empty.textContent='No scripts. Flash SPIFFS data or use built-in examples after reboot.';
+      empty.textContent='No scripts are available. Upload a script or restart the device to install built-in examples.';
       ul.appendChild(empty);
       return;
     }
