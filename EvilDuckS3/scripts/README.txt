@@ -1,28 +1,25 @@
-EvilDuckS3 script library (48+ payloads)
-=======================================
+EvilDuck S3 script library
+=========================
 
 Folders
-  demos/      Feature tests (delay, repeat, locale, LED, KEYCODE)
-  windows/    Windows shortcuts and apps
-  linux/      Linux desktop launcher scripts
-  macos/      macOS Spotlight / shortcuts
-  advanced/   VAR, IF, WHILE, SAVE, READ, ATTACKMODE
+  demos/      Feature examples
+  windows/    Windows shortcuts and applications
+  linux/      Linux desktop scripts
+  macos/      macOS shortcuts and applications
+  advanced/   Variables, conditions, loops and SPIFFS file operations
 
-Upload to the duck
-------------------
-1. Web UI: Upload -> pick SPIFFS or SD (use sd:name.txt for SD)
-2. SPIFFS bulk flash:
-     cd scripts
-     .\sync_to_data.ps1
-     Arduino IDE -> Tools -> ESP32 Sketch Data Upload
-3. SD card: copy folders to /scripts/ on the card
-4. Serial CLI: run demos/01_hello_windows.txt
+Storage
+-------
+Scripts are stored in the ESP32-S3 internal flash using SPIFFS.
+The web panel can upload, edit, save, list, delete and run .txt/.duck files.
 
-Device paths
-------------
-  SPIFFS:  demos/01_hello_windows.txt
-  SD:      sd:payload.txt  ->  /scripts/payload.txt
+To include the bundled scripts in a SPIFFS image:
+  Copy the desired files from scripts/ into data/ while preserving folders.
+  Build the filesystem image with:
+    pio run -e esp32-s3-n16r8 -t buildfs
+  Upload the filesystem image with:
+    pio run -e esp32-s3-n16r8 -t uploadfs
 
-Built-in examples (firmware, first boot): examples/hello.txt etc.
+The firmware installs its small built-in example set on first boot.
 
-Only test on systems you own or are authorized to use.
+Only run scripts on devices and systems you own or are authorized to test.
