@@ -1,6 +1,6 @@
-REM Windows - open three hacker terminal graphics on each monitor
+REM Windows - open a command prompt and print a test message
 DEFAULTDELAY 50
 GUI r
 DELAY 450
-STRING cmd /k C:\Users\CiferTech\Desktop\EvilDuckS3\scripts\windows\run_hacker_terminals.cmd
+STRING cmd /k echo EvilDuck is ready
 ENTER
