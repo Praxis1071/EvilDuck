@@ -49,7 +49,8 @@ String listDir(const String &path) {
     bool match = prefix == "/" ? true : name.startsWith(prefix);
     if (match) {
       output += name;
-      output += " (" + String(file.size()) + ")\\n";
+      output += " (" + String(file.size()) + ")";
+      output += static_cast<char>(10);
     }
     file = root.openNextFile();
   }
