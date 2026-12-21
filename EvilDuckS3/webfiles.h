@@ -988,42 +988,84 @@ function duckHeaders(){
   if(pw) h['X-Duck-Password']=pw;
   return h;
 }
+async function settingsRequest(url,options={}){
+  let response;
+  try{response=await fetch(url,{...options,headers:{...duckHeaders(),...(options.headers||{})}});}
+  catch(e){throw new Error('Bağlantı hatası: '+(e?.message||String(e)));}
+  const text=await response.text();
+  if(!response.ok) throw new Error(text||('HTTP '+response.status));
+  return text;
+}
 async function loadSettings(){
-  const r=await fetch('/settings',{headers:duckHeaders()});
-  const s=await r.json();
-  document.getElementById('ssid').value=s.ssid||'';
-  document.getElementById('password').value=s.password||'';
-  document.getElementById('channel').value=s.channel||1;
-  if(document.getElementById('stealth')) document.getElementById('stealth').checked=!!s.stealth;
-  if(document.getElementById('hidden_ap')) document.getElementById('hidden_ap').checked=!!s.hidden_ap;
-  if(document.getElementById('web_password')) document.getElementById('web_password').value=s.web_password||'';
-  if(document.getElementById('autorun_delay_min')) document.getElementById('autorun_delay_min').value=s.autorun_delay_min||0;
-  if(document.getElementById('autorun_delay_max')) document.getElementById('autorun_delay_max').value=s.autorun_delay_max||0;
+  try{
+    const raw=await settingsRequest('/settings');
+    const s=JSON.parse(raw);
+    document.getElementById('ssid').value=s.ssid||'';
+    document.getElementById('password').value=s.password||'';
+    document.getElementById('channel').value=s.channel||1;
+    if(document.getElementById('stealth')) document.getElementById('stealth').checked=!!s.stealth;
+    if(document.getElementById('hidden_ap')) document.getElementById('hidden_ap').checked=!!s.hidden_ap;
+    if(document.getElementById('web_password')) document.getElementById('web_password').value=s.web_password||'';
+    if(document.getElementById('autorun_delay_min')) document.getElementById('autorun_delay_min').value=s.autorun_delay_min||0;
+    if(document.getElementById('autorun_delay_max')) document.getElementById('autorun_delay_max').value=s.autorun_delay_max||0;
+  }catch(e){log('Ayarlar yüklenemedi: '+e.message);}
 }
 async function saveSettings(){
+  const ssid=document.getElementById('ssid').value.trim();
+  const password=document.getElementById('password').value;
+  const channel=Number(document.getElementById('channel').value);
+  const minDelay=Number(document.getElementById('autorun_delay_min')?.value||0);
+  const maxDelay=Number(document.getElementById('autorun_delay_max')?.value||0);
+  if(!ssid||ssid.length>32){log('SSID 1–32 karakter olmalıdır.');return;}
+  if(password.length<8||password.length>63){log('Wi‑Fi parolası 8–63 karakter olmalıdır.');return;}
+  if(!Number.isInteger(channel)||channel<1||channel>13){log('Wi‑Fi kanalı 1–13 arasında olmalıdır.');return;}
+  if(!Number.isInteger(minDelay)||!Number.isInteger(maxDelay)||minDelay<0||maxDelay<0||minDelay>65535||maxDelay>65535||maxDelay<minDelay){log('Otomatik başlatma gecikme aralığı geçersiz.');return;}
   const fd=new FormData();
-  fd.append('ssid',document.getElementById('ssid').value.trim());
-  fd.append('password',document.getElementById('password').value);
-  fd.append('channel',document.getElementById('channel').value);
+  fd.append('ssid',ssid);
+  fd.append('password',password);
+  fd.append('channel',String(channel));
   if(document.getElementById('stealth')) fd.append('stealth',document.getElementById('stealth').checked?'1':'0');
   if(document.getElementById('hidden_ap')) fd.append('hidden_ap',document.getElementById('hidden_ap').checked?'1':'0');
-  if(document.getElementById('web_password')) fd.append('web_password',document.getElementById('web_password').value);
-  if(document.getElementById('autorun_delay_min')) fd.append('autorun_delay_min',document.getElementById('autorun_delay_min').value);
-  if(document.getElementById('autorun_delay_max')) fd.append('autorun_delay_max',document.getElementById('autorun_delay_max').value);
-  const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
+  const webPassword=document.getElementById('web_password');
+  if(webPassword) fd.append('web_password',webPassword.value);
+  if(document.getElementById('autorun_delay_min')) fd.append('autorun_delay_min',String(minDelay));
+  if(document.getElementById('autorun_delay_max')) fd.append('autorun_delay_max',String(maxDelay));
+  try{
+    log(await settingsRequest('/settings',{method:'POST',body:fd}));
+    if(webPassword){
+      if(webPassword.value) sessionStorage.setItem('duckPw',webPassword.value);
+      else sessionStorage.removeItem('duckPw');
+    }
+  }catch(e){log('Ayarlar kaydedilemedi: '+e.message);}
 }
 loadSettings();
 )rawliteral";
 
 static const char TERMINAL_JS[] PROGMEM = R"rawliteral(
-const out=document.getElementById('out');const cmd=document.getElementById('cmd');
+const out=document.getElementById('out');
+const cmd=document.getElementById('cmd');
 const wsPw=sessionStorage.getItem('duckPw')||'';
-const wsUrl=`ws://${location.host}/ws${wsPw?'?pw='+encodeURIComponent(wsPw):''}`;
+const wsUrl=\`ws://\${location.host}/ws\${wsPw?'?pw='+encodeURIComponent(wsPw):''}\`;
 const ws=new WebSocket(wsUrl);
-ws.onmessage=e=>{out.textContent+=e.data+"\n";out.scrollTop=out.scrollHeight;};
+function terminalMessage(message){
+  out.textContent+=message+"\n";
+  out.scrollTop=out.scrollHeight;
+}
+ws.onopen=()=>terminalMessage('Terminal bağlantısı kuruldu.');
+ws.onmessage=e=>terminalMessage(e.data);
+ws.onclose=()=>terminalMessage('Terminal bağlantısı kapandı. Sayfayı yenileyerek tekrar bağlanabilirsiniz.');
+ws.onerror=()=>terminalMessage('Terminal bağlantı hatası. Parolayı ve Wi‑Fi bağlantısını kontrol edin.');
 document.getElementById('host').textContent=location.host;
 function clearOut(){out.textContent='';}
-function sendCmd(){if(!cmd.value.trim())return;ws.send(cmd.value);cmd.value='';}
+function sendCmd(){
+  const value=cmd.value.trim();
+  if(!value)return;
+  if(ws.readyState!==WebSocket.OPEN){
+    terminalMessage('Komut gönderilemedi: Terminal bağlantısı hazır değil.');
+    return;
+  }
+  try{ws.send(value);cmd.value='';}
+  catch(e){terminalMessage('Komut gönderilemedi: '+(e?.message||String(e)));}
+}
 cmd.addEventListener('keydown',e=>{if(e.key==='Enter')sendCmd();});
 )rawliteral";
