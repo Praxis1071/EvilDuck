@@ -964,6 +964,10 @@ async function sendLine(){
   if(['dashboard','scripts','library','logs'].includes(initial)) activateTab(initial);
   const p=document.getElementById('duckPw');
   if(p) p.value=sessionStorage.getItem('duckPw')||'';
+  const line=document.getElementById('line');
+  if(line) line.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();sendLine();}
+  });
   const en=document.getElementById('editorName');
   if(en){
     en.addEventListener('keydown',e=>{
