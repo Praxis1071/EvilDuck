@@ -1,0 +1,23 @@
+name: ESP32-S3-N16R8 build
+
+on:
+  push:
+    branches: [esp32-s3-n16r8]
+  pull_request:
+    branches: [esp32-s3-n16r8]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Build firmware
+        run: pio run -e esp32-s3-n16r8
