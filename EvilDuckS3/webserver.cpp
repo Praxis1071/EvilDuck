@@ -496,49 +496,49 @@ static void onWsEvent(AsyncWebSocket *serverPtr, AsyncWebSocketClient *client,
 static void handleStatic(AsyncWebServerRequest *req) {
   String path = req->url();
   if (path == "/" || path == "/index.html" || path == "/index.htm") {
-    req->send_P(200, "text/html", INDEX_HTML);
+    req->send(200, "text/html", INDEX_HTML);
     return;
   }
   if (path == "/settings.html") {
-    req->send_P(200, "text/html", SETTINGS_HTML);
+    req->send(200, "text/html", SETTINGS_HTML);
     return;
   }
   if (path == "/terminal.html") {
-    req->send_P(200, "text/html", TERMINAL_HTML);
+    req->send(200, "text/html", TERMINAL_HTML);
     return;
   }
   if (path == "/credits.html") {
-    req->send_P(200, "text/html", CREDITS_HTML);
+    req->send(200, "text/html", CREDITS_HTML);
     return;
   }
   if (path == "/error404.html") {
-    req->send_P(404, "text/html", ERROR404_HTML);
+    req->send(404, "text/html", ERROR404_HTML);
     return;
   }
   if (path == "/style.css") {
-    req->send_P(200, "text/css", STYLE_CSS);
+    req->send(200, "text/css", STYLE_CSS);
     return;
   }
   if (path == "/index.js") {
-    req->send_P(200, "application/javascript", INDEX_JS);
+    req->send(200, "application/javascript", INDEX_JS);
     return;
   }
   if (path == "/script.js") {
-    req->send_P(200, "application/javascript", INDEX_JS);
+    req->send(200, "application/javascript", INDEX_JS);
     return;
   }
   if (path == "/settings.js") {
-    req->send_P(200, "application/javascript", SETTINGS_JS);
+    req->send(200, "application/javascript", SETTINGS_JS);
     return;
   }
   if (path == "/terminal.js") {
-    req->send_P(200, "application/javascript", TERMINAL_JS);
+    req->send(200, "application/javascript", TERMINAL_JS);
     return;
   }
   if (SPIFFS.exists(path)) {
     req->send(SPIFFS, path, getContentType(path));
   } else {
-    req->send_P(404, "text/html", ERROR404_HTML);
+    req->send(404, "text/html", ERROR404_HTML);
   }
 }
 
