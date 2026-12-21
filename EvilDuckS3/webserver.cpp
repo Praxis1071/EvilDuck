@@ -323,13 +323,9 @@ static void onFirmwareUpload(AsyncWebServerRequest *request, String filename, si
   if (!index) {
     fwUpdateOk = false;
     fwUpdateRejected = !checkAuth(request);
-    if (fwUpdateRejected) {
-      request->send(401, "text/plain", "Unauthorized");
-      return;
-    }
+    if (fwUpdateRejected) return;
     if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
       fwUpdateRejected = true;
-      request->send(500, "text/plain", "Update begin failed");
       return;
     }
   }
@@ -339,7 +335,6 @@ static void onFirmwareUpload(AsyncWebServerRequest *request, String filename, si
   if (Update.write(data, len) != len) {
     Update.abort();
     fwUpdateRejected = true;
-    request->send(500, "text/plain", "Update write failed");
     return;
   }
 
