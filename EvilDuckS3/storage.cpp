@@ -17,7 +17,7 @@ String cleanName(const String &input) {
 }
 
 bool isSafePath(const String &name) {
-  if (!name.length() || name.length() > 128 ||
+  if (!name.length() || name.length() > 30 ||
       name.indexOf(':') >= 0 || name.indexOf(static_cast<char>(92)) >= 0 ||
       name.indexOf("//") >= 0) return false;
 
@@ -142,7 +142,7 @@ String listAllScriptsJson() {
 
   File entry = root.openNextFile();
   while (entry) {
-    String path = normalizedFileName(String(entry.name()));
+    String path = normalizedFileName(String(entry.path()));
     if (isScriptFile(path)) {
       if (!first) json += ",";
       first = false;
