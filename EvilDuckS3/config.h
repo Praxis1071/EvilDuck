@@ -15,7 +15,7 @@
 // Board-specific RGB GPIO is intentionally disabled until the exact PCB pinout is verified.
 #define LED_ENABLED 0
 #define LED_TYPE_NEOPIXEL 1
-#define LED_PIN 48
+#define LED_PIN -1
 #define LED_NUM_PIXELS 1
 #define LED_BRIGHTNESS 32
 #define LED_NEOPIXEL_ORDER NEO_GRB
