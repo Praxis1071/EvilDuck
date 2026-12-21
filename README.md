@@ -1,45 +1,54 @@
 # EvilDuck S3 — ESP32-S3-N16R8
 
-Cifertech EvilDuck S3 projesinin ESP32-S3-N16R8 geliştirme kartına uyarlanması.
+Cifertech EvilDuck S3'nin ESP32-S3-N16R8 kartı için SPIFFS tabanlı uyarlaması.
 
-Bu fork'un hedefi, microSD kart gerektirmeyen; dahili flash belleği ve Wi-Fi web arayüzünü kullanan, bağımsız bir ESP32-S3 sürümü hazırlamaktır.
+## Özellikler
 
-## Hedef donanım
+- Wi-Fi erişim noktası ve tarayıcı tabanlı kontrol paneli
+- Script yükleme, düzenleme, kaydetme, çalıştırma ve durdurma
+- Dahili flash üzerinde SPIFFS depolama
+- USB HID klavye
+- OLED kullanılmaz
+- microSD ve USB Mass Storage desteği bulunmaz
+- RGB LED, kartın GPIO bağlantısı doğrulanana kadar devre dışıdır
 
-- **Kart:** ESP32-S3-N16R8
-- **Flash:** 16 MB
-- **PSRAM:** 8 MB
-- **Kontrol:** Wi-Fi erişim noktası ve web arayüzü
-- **Depolama:** Dahili flash / SPIFFS
-- **USB:** Yerel USB HID
-- **Ekran:** OLED kullanılmayacak
+Wi-Fi paneli script yönetimi içindir. HID işlevi için kartın hedef bilgisayara USB üzerinden bağlanması gerekir.
 
-## Hedeflenen özellikler
+## Donanım ve derleme
 
-- Tarayıcı üzerinden web kontrol paneline erişim
-- Script yükleme, düzenleme ve dahili belleğe kaydetme
-- Script çalıştırma ve durdurma
-- Çalışma durumu ve günlük kayıtlarını görüntüleme
-- USB üzerinden HID klavye işlevi
-- Kart üzerindeki RGB LED'in desteklenmesi (GPIO eşlemesi doğrulandıktan sonra)
+- ESP32-S3-N16R8: 16 MB Flash, 8 MB OPI PSRAM
+- PlatformIO
+- Kart profili: ESP32-S3 DevKitC-1 uyumlu genel profil
+- USB: Native USB / TinyUSB HID
+- Flash: QIO, 16 MB
+- PSRAM: OPI
+- Bölüm tablosu: `partitions_n16r8.csv`
 
-## Uyarlama kapsamı
+CachyOS üzerinde PlatformIO kurulduktan sonra proje dizininde:
 
-- microSD ve SD kart bağımlılıklarının kaldırılması
-- USB Mass Storage işlevinin kaldırılması
-- SPIFFS tabanlı depolamanın korunması
-- ESP32-S3-N16R8 için derleme ve bellek ayarlarının yapılması
-- GPIO ve USB yapılandırmasının geliştirme kartına göre doğrulanması
+```bash
+pio run
+```
 
-## Kullanım notu
+Firmware'i yüklemek için:
 
-Wi-Fi web arayüzü kontrol ve script yönetimi içindir. USB HID işlevinin çalışması için ESP32-S3 kartının hedef bilgisayara USB üzerinden bağlanması gerekir.
+```bash
+pio run -t upload
+```
+
+Seri günlük:
+
+```bash
+pio device monitor
+```
+
+**Not:** Kartın USB-C portları ve GPIO eşlemesi üreticiye göre değişebilir. İlk yüklemede USB-UART portunu kullanın; HID için ESP32-S3'ün native USB veri portunu hedef bilgisayara bağlayın. RGB GPIO'su doğrulanmadan etkinleştirilmemelidir.
 
 ## Durum
 
-<em>Uyarlama çalışması devam ediyor. Bu dal henüz tamamlanmış veya donanım üzerinde test edilmiş bir firmware sürümü değildir.</em>
+Uyarlama branch'inde geliştirme sürüyor. Derleme ve gerçek kart testi tamamlanmadan kararlı sürüm olarak değerlendirilmemelidir.
 
-## Kaynak
+## Kaynak ve lisans
 
 - Orijinal proje: [Cifertech/EvilDuck](https://github.com/cifertech/EvilDuck)
-- Lisans: MIT — ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+- Lisans: MIT
