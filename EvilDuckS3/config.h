@@ -12,5 +12,7 @@
 #define DUCKSCRIPT_MAX_LINE_LEN 512
 #define DEBUG_SERIAL_BAUD 115200
 
-// RGB is disabled until the exact board GPIO mapping is verified.
-#define LED_ENABLED 0
+// Dahili WS2812 RGB LED.
+#define LED_ENABLED 1
+#define LED_PIN 48
+#define LED_BRIGHTNESS 128

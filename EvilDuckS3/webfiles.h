@@ -3,7 +3,7 @@
 
 static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -17,91 +17,91 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
       <div class="logo" aria-hidden="true"></div>
       <div>
         <div class="title">EvilDuck</div>
-        <div class="subtitle">AP control panel</div>
+        <div class="subtitle">Kablosuz erişim noktası kontrol paneli</div>
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
-      <a class="navlink" href="/settings.html">Settings</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
+      <a class="navlink" href="/settings.html">Ayarlar</a>
       <a class="navlink" href="/terminal.html">Terminal</a>
-      <a class="navlink" href="/credits.html">Credits</a>
+      <a class="navlink" href="/credits.html">Hakkında</a>
     </nav>
   </header>
 
   <main class="tabshell">
-    <div class="tabbar" role="tablist" aria-label="Home sections">
-      <button class="tabbtn active" type="button" role="tab" aria-selected="true" aria-controls="tab-dashboard" data-tab="dashboard">Dashboard</button>
-      <button class="tabbtn" type="button" role="tab" aria-selected="false" aria-controls="tab-scripts" data-tab="scripts">Scripts</button>
-      <button class="tabbtn" type="button" role="tab" aria-selected="false" aria-controls="tab-library" data-tab="library">Library</button>
-      <button class="tabbtn" type="button" role="tab" aria-selected="false" aria-controls="tab-logs" data-tab="logs">Logs</button>
+    <div class="tabbar" role="tablist" aria-label="Ana sayfa bölümleri">
+      <button class="tabbtn active" type="button" role="tab" aria-selected="true" aria-controls="tab-dashboard" data-tab="dashboard">Genel Bakış</button>
+      <button class="tabbtn" type="button" role="tab" aria-selected="false" aria-controls="tab-scripts" data-tab="scripts">Betikler</button>
+      <button class="tabbtn" type="button" role="tab" aria-selected="false" aria-controls="tab-library" data-tab="library">Kütüphane</button>
+      <button class="tabbtn" type="button" role="tab" aria-selected="false" aria-controls="tab-logs" data-tab="logs">Kayıtlar</button>
     </div>
 
     <section id="tab-dashboard" class="tabpanel active grid" role="tabpanel">
     <section class="card span2">
       <div class="cardhead">
-        <h2>Status</h2>
+        <h2>Durum</h2>
         <div class="row gap">
-          <span id="chipRunning" class="chip">Checking…</span>
+          <span id="chipRunning" class="chip">Kontrol ediliyor…</span>
           <span id="chipHID" class="chip subtle">HID</span>
-          <span id="chipAP" class="chip subtle">AP</span>
+          <span id="chipAP" class="chip subtle">Erişim Noktası</span>
         </div>
       </div>
       <div class="kv">
         <div class="k">SSID</div><div class="v mono" id="ssidVal">—</div>
-        <div class="k">Channel</div><div class="v mono" id="chVal">—</div>
-        <div class="k">Autorun</div><div class="v mono" id="autorunVal">—</div>
-        <div class="k">Running</div><div class="v mono" id="runLineVal">-</div>
-        <div class="k">Web UI password</div><div class="v"><input class="input mono" id="duckPw" type="password" placeholder="(if set in Settings)" onchange="saveDuckPw()" /></div>
+        <div class="k">Kanal</div><div class="v mono" id="chVal">—</div>
+        <div class="k">Otomatik başlatma</div><div class="v mono" id="autorunVal">—</div>
+        <div class="k">Çalışıyor</div><div class="v mono" id="runLineVal">-</div>
+        <div class="k">Web arayüzü parolası</div><div class="v"><input class="input mono" id="duckPw" type="password" placeholder="(Ayarlar bölümünde belirlediyseniz)" onchange="saveDuckPw()" /></div>
       </div>
       <div class="actions">
-        <button class="btn" onclick="refreshStatus()">Refresh</button>
-        <button class="btn ghost" onclick="loadList()">Refresh scripts</button>
+        <button class="btn" onclick="refreshStatus()">Yenile</button>
+        <button class="btn ghost" onclick="loadList()">Betikleri yenile</button>
       </div>
     </section>
 
     <section class="card">
-      <div class="cardhead"><h2>Quick command</h2></div>
+      <div class="cardhead"><h2>Hızlı komut</h2></div>
       <div class="stack">
         <label class="field">
-          <span class="label">Send one line</span>
-          <input class="input mono" id="line" placeholder='e.g. GUI r' />
+          <span class="label">Tek satır gönder</span>
+          <input class="input mono" id="line" placeholder='Örn. GUI r' />
         </label>
-        <button class="btn" onclick="sendLine()">Send</button>
-        <div class="hint">For interactive CLI, use the <a href="/terminal.html">Terminal</a>.</div>
+        <button class="btn" onclick="sendLine()">Gönder</button>
+        <div class="hint">Etkileşimli komut satırı için <a href="/terminal.html">Terminal</a>.</div>
       </div>
     </section>
 
     <section class="card">
-      <div class="cardhead"><h2>Autorun</h2></div>
+      <div class="cardhead"><h2>Otomatik başlatma</h2></div>
       <div class="stack">
         <label class="field">
-          <span class="label">Script name</span>
-          <input class="input mono" id="autorun" placeholder="payload.txt (or empty to disable)" />
+          <span class="label">Betik adı</span>
+          <input class="input mono" id="autorun" placeholder="payload.txt (devre dışı bırakmak için boş bırakın)" />
         </label>
-        <button class="btn" onclick="saveAutorun()">Save</button>
+        <button class="btn" onclick="saveAutorun()">Kaydet</button>
       </div>
     </section>
     </section>
 
     <section id="tab-scripts" class="tabpanel grid" role="tabpanel" hidden>
       <section class="card">
-        <div class="cardhead"><h2>Upload payload</h2></div>
+        <div class="cardhead"><h2>Betik yükle</h2></div>
         <form id="uploadForm" class="stack">
           <label class="field">
-            <span class="label">Script file</span>
+            <span class="label">Betik dosyası</span>
             <input class="input" type="file" id="file" name="file" accept=".txt,.duck" required />
           </label>
-          <button class="btn primary" type="submit">Upload</button>
-          <div class="hint">Use <code class="mono">.txt</code> or <code class="mono">.duck</code>.</div>
+          <button class="btn primary" type="submit">Yükle</button>
+          <div class="hint">Şu dosya türlerini kullanın: <code class="mono">.txt</code> veya <code class="mono">.duck</code>.</div>
         </form>
       </section>
 
       <section class="card span2">
         <div class="cardhead">
-          <h2>Scripts</h2>
+          <h2>Betikler</h2>
           <div class="row gap">
-            <input class="input" id="filter" placeholder="Filter scripts…" oninput="renderList()" />
-            <button class="btn" onclick="loadList()">Reload</button>
+            <input class="input" id="filter" placeholder="Betikleri filtrele…" oninput="renderList()" />
+            <button class="btn" onclick="loadList()">Yeniden yükle</button>
           </div>
         </div>
         <ul id="scripts" class="list"></ul>
@@ -109,43 +109,43 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
       <section class="card span2">
         <div class="cardhead">
-          <h2>Script editor</h2>
+          <h2>Betik düzenleyici</h2>
           <div class="row gap">
-            <button class="btn ghost" onclick="newScript()">New</button>
-            <button class="btn" onclick="loadScript()">Load</button>
-            <button class="btn primary" onclick="saveScript()">Save</button>
-            <button class="btn" onclick="runEditorScript()">Run</button>
+            <button class="btn ghost" onclick="newScript()">Yeni</button>
+            <button class="btn" onclick="loadScript()">Aç</button>
+            <button class="btn primary" onclick="saveScript()">Kaydet</button>
+            <button class="btn" onclick="runEditorScript()">Çalıştır</button>
           </div>
         </div>
         <div class="stack">
           <label class="field">
-            <span class="label">Filename</span>
+            <span class="label">Dosya adı</span>
             <input class="input mono" id="editorName" placeholder="demos/01_hello_windows.txt" autocomplete="off" />
-            <span class="hint">Click a script in the list below to load it into the editor.</span>
+            <span class="hint">Düzenleyicide açmak için aşağıdaki listeden bir betiğe tıklayın.</span>
           </label>
-          <textarea class="editor mono" id="editorBody" rows="14" placeholder="Select a script from the list to edit it here."></textarea>
+          <textarea class="editor mono" id="editorBody" rows="14" placeholder="Düzenlemek için listeden bir betik seçin."></textarea>
         </div>
       </section>
     </section>
 
     <section id="tab-library" class="tabpanel grid" role="tabpanel" hidden>
       <section class="card span2">
-        <div class="cardhead"><h2>Script library</h2><button class="btn" onclick="loadLibraryList()">Refresh</button></div>
-        <p class="hint muted">Built-in examples and scripts stored in internal flash (SPIFFS).</p>
+        <div class="cardhead"><h2>Betik kütüphanesi</h2><button class="btn" onclick="loadLibraryList()">Yenile</button></div>
+        <p class="hint muted">Dahili bellekte (SPIFFS) saklanan yerleşik örnekler ve betikler.</p>
         <ul id="library" class="list"></ul>
       </section>
     </section>
 
     <section id="tab-logs" class="tabpanel grid" role="tabpanel" hidden>
       <section class="card span2">
-        <div class="cardhead"><h2>Run log</h2><button class="btn ghost" onclick="refreshExecLog()">Refresh</button></div>
+        <div class="cardhead"><h2>Çalıştırma kaydı</h2><button class="btn ghost" onclick="refreshExecLog()">Yenile</button></div>
         <pre id="execLog" class="log mono"></pre>
       </section>
 
       <section class="card span2">
         <div class="cardhead">
-          <h2>Activity</h2>
-          <button class="btn ghost" onclick="clearLog()">Clear</button>
+          <h2>Etkinlik</h2>
+          <button class="btn ghost" onclick="clearLog()">Temizle</button>
         </div>
         <pre id="log" class="log" aria-live="polite"></pre>
       </section>
@@ -155,7 +155,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
   <footer class="footer">
     <span class="muted">EvilDuck</span>
     <span class="muted">•</span>
-    <a class="muted" href="/credits.html">Credits</a>
+    <a class="muted" href="/credits.html">Hakkında</a>
   </footer>
   <script src="/index.js"></script>
 </body>
@@ -164,12 +164,12 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
 static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="color-scheme" content="dark light" />
-  <title>EvilDuck Settings</title>
+  <title>EvilDuck Ayarları</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -177,65 +177,65 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
       <div>
-        <div class="title">Settings</div>
-        <div class="subtitle">EvilDuck access point</div>
+        <div class="title">Ayarlar</div>
+        <div class="subtitle">EvilDuck kablosuz erişim noktası</div>
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
       <a class="navlink" href="/terminal.html">Terminal</a>
     </nav>
   </header>
 
   <main class="grid">
     <section class="card span2">
-      <div class="cardhead"><h2>Wi‑Fi AP</h2></div>
+      <div class="cardhead"><h2>Wi‑Fi erişim noktası</h2></div>
       <div class="stack">
         <label class="field">
           <span class="label">SSID</span>
           <input class="input" id="ssid" maxlength="32" autocomplete="off" />
         </label>
         <label class="field">
-          <span class="label">Password</span>
+          <span class="label">Parola</span>
           <input class="input" id="password" minlength="8" maxlength="63" type="password" autocomplete="off" />
-          <span class="hint">8–63 characters.</span>
+          <span class="hint">8–63 karakter.</span>
         </label>
         <label class="field">
-          <span class="label">Channel</span>
+          <span class="label">Kanal</span>
           <input class="input mono" id="channel" type="number" min="1" max="13" />
         </label>
         <div class="actions">
-          <button class="btn primary" onclick="saveSettings()">Save</button>
-          <button class="btn ghost" onclick="loadSettings()">Reload</button>
+          <button class="btn primary" onclick="saveSettings()">Kaydet</button>
+          <button class="btn ghost" onclick="loadSettings()">Yeniden yükle</button>
         </div>
       </div>
     </section>
 
     <section class="card span2">
-      <div class="cardhead"><h2>Stealth / OPSEC</h2></div>
+      <div class="cardhead"><h2>Gizlilik / OPSEC</h2></div>
       <div class="stack">
-        <label class="field"><span class="label">Web UI password (empty = off)</span>
+        <label class="field"><span class="label">Web arayüzü parolası (boş = devre dışı)</span>
           <input class="input" id="web_password" type="password" autocomplete="off" />
         </label>
-        <label class="field"><span class="label"><input type="checkbox" id="stealth" /> Stealth mode</span></label>
-        <label class="field"><span class="label"><input type="checkbox" id="hidden_ap" /> Hidden AP (reboot)</span></label>
-        <label class="field"><span class="label">Autorun delay min (ms)</span>
+        <label class="field"><span class="label"><input type="checkbox" id="stealth" /> Gizli mod</span></label>
+        <label class="field"><span class="label"><input type="checkbox" id="hidden_ap" /> Gizli erişim noktası (yeniden başlatma gerekir)</span></label>
+        <label class="field"><span class="label">Otomatik başlatma en düşük gecikmesi (ms)</span>
           <input class="input mono" id="autorun_delay_min" type="number" min="0" />
         </label>
-        <label class="field"><span class="label">Autorun delay max (ms)</span>
+        <label class="field"><span class="label">Otomatik başlatma en yüksek gecikmesi (ms)</span>
           <input class="input mono" id="autorun_delay_max" type="number" min="0" />
         </label>
       </div>
     </section>
 
     <section class="card span2">
-      <div class="cardhead"><h2>Activity</h2><button class="btn ghost" onclick="clearLog()">Clear</button></div>
+      <div class="cardhead"><h2>Etkinlik</h2><button class="btn ghost" onclick="clearLog()">Temizle</button></div>
       <pre id="log" class="log"></pre>
     </section>
   </main>
 
   <footer class="footer">
-    <a class="muted" href="/index.html">Back to Home</a>
+    <a class="muted" href="/index.html">Ana sayfaya dön</a>
   </footer>
   <script src="/settings.js"></script>
 </body>
@@ -244,7 +244,7 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
 
 static const char TERMINAL_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -262,26 +262,26 @@ static const char TERMINAL_HTML[] PROGMEM = R"rawliteral(
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
-      <a class="navlink" href="/settings.html">Settings</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
+      <a class="navlink" href="/settings.html">Ayarlar</a>
     </nav>
   </header>
 
   <main class="grid">
     <section class="card span2">
       <div class="cardhead">
-        <h2>Output</h2>
-        <button class="btn ghost" onclick="clearOut()">Clear</button>
+        <h2>Çıktı</h2>
+        <button class="btn ghost" onclick="clearOut()">Temizle</button>
       </div>
       <div id="out" class="term"></div>
     </section>
     <section class="card span2">
-      <div class="cardhead"><h2>Command</h2></div>
+      <div class="cardhead"><h2>Komut</h2></div>
       <div class="row gap">
         <input class="input mono" id="cmd" placeholder="help" />
-        <button class="btn primary" onclick="sendCmd()">Send</button>
+        <button class="btn primary" onclick="sendCmd()">Gönder</button>
       </div>
-      <div class="hint">Press Enter to send.</div>
+      <div class="hint">Göndermek için Enter tuşuna basın.</div>
     </section>
   </main>
 
@@ -292,12 +292,12 @@ static const char TERMINAL_HTML[] PROGMEM = R"rawliteral(
 
 static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="color-scheme" content="dark light" />
-  <title>Credits</title>
+  <title>Hakkında</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -305,13 +305,13 @@ static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
       <div>
-        <div class="title">Credits</div>
-        <div class="subtitle">Project info</div>
+        <div class="title">Hakkında</div>
+        <div class="subtitle">Proje bilgisi</div>
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
-      <a class="navlink" href="/settings.html">Settings</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
+      <a class="navlink" href="/settings.html">Ayarlar</a>
       <a class="navlink" href="/terminal.html">Terminal</a>
     </nav>
   </header>
@@ -319,17 +319,17 @@ static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
     <section class="card span2">
       <div class="cardhead"><h2>EvilDuck S3</h2></div>
       <p class="muted">
-        EvilDuck S3 is a hardware and software project built around the ESP32-S3.
-        It provides a Wi-Fi web UI for uploading, editing, and running Rubber Ducky-style scripts, plus terminal access and device settings.
+        EvilDuck S3, ESP32-S3 tabanlı bir donanım ve yazılım projesidir.
+        Rubber Ducky tarzı betikleri yüklemek, düzenlemek ve çalıştırmak için web arayüzü; ayrıca terminal erişimi ve cihaz ayarları sunar.
       </p>
     </section>
 
     <section class="card">
-      <div class="cardhead"><h2>Creator</h2></div>
+      <div class="cardhead"><h2>Geliştirici</h2></div>
       <div class="stack">
-        <p class="muted">Created by <strong>CiferTech</strong>.</p>
+        <p class="muted">Geliştiren: <strong>CiferTech</strong>.</p>
         <a class="linkcard" href="https://cifertech.net/" target="_blank" rel="noopener">
-          <span class="label">Website</span>
+          <span class="label">Web sitesi</span>
           <span class="mono">cifertech.net</span>
         </a>
         <a class="linkcard" href="https://github.com/cifertech/EvilDuck" target="_blank" rel="noopener">
@@ -345,7 +345,7 @@ static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
 
 static const char ERROR404_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -359,18 +359,18 @@ static const char ERROR404_HTML[] PROGMEM = R"rawliteral(
       <div class="logo" aria-hidden="true"></div>
       <div>
         <div class="title">404</div>
-        <div class="subtitle">Page not found</div>
+        <div class="subtitle">Sayfa bulunamadı</div>
       </div>
     </div>
     <nav class="nav">
-      <a class="navlink" href="/index.html">Home</a>
+      <a class="navlink" href="/index.html">Ana Sayfa</a>
     </nav>
   </header>
   <main class="grid">
     <section class="card span2">
-      <div class="cardhead"><h2>Oops</h2></div>
-      <p class="muted">This page doesn’t exist.</p>
-      <div class="actions"><a class="btn primary" href="/index.html">Go home</a></div>
+      <div class="cardhead"><h2>Hata</h2></div>
+      <p class="muted">Bu sayfa mevcut değil.</p>
+      <div class="actions"><a class="btn primary" href="/index.html">Ana sayfaya dön</a></div>
     </section>
   </main>
 </body>
@@ -705,18 +705,18 @@ function appendScriptRow(ul,name,{showRun=true,showDelete=true}={}){
   const right=document.createElement('div');
   right.className='right';
   const bEdit=document.createElement('button');
-  bEdit.className='btn small'; bEdit.textContent='Edit';
+  bEdit.className='btn small'; bEdit.textContent='Düzenle';
   bEdit.onclick=()=>openEditor(name);
   right.appendChild(bEdit);
   if(showRun){
     const bRun=document.createElement('button');
-    bRun.className='btn small primary'; bRun.textContent='Run';
+    bRun.className='btn small primary'; bRun.textContent='Çalıştır';
     bRun.onclick=()=>runScript(name);
     right.appendChild(bRun);
   }
   if(showDelete){
     const bDel=document.createElement('button');
-    bDel.className='btn small'; bDel.textContent='Del';
+    bDel.className='btn small'; bDel.textContent='Sil';
     bDel.onclick=()=>delScript(name);
     right.appendChild(bDel);
   }
@@ -732,7 +732,7 @@ function renderList(){
   if(!list.length){
     const empty=document.createElement('div');
     empty.className='muted';
-    empty.textContent=q?'No matches.':'No scripts on device. Upload a script or enter the Web UI password if set.';
+    empty.textContent=q?'Eşleşme bulunamadı.':'Cihazda betik yok. Bir betik yükleyin veya belirlediyseniz web arayüzü parolasını girin.';
     ul.appendChild(empty);
     return;
   }
@@ -743,14 +743,14 @@ async function loadList(){
   try{
     const r=await fetch('/list',{headers:duckHeaders()});
     if(!r.ok){
-      log('Script list: '+await r.text());
+      log('Betik listesi: '+await r.text());
       scriptsCache=[];
     }else{
       const data=await r.json();
       scriptsCache=Array.isArray(data)?[...new Set(data)]:[];
     }
   }catch(e){
-    log('Script list error: '+e);
+    log('Betik listesi hatası: '+e);
     scriptsCache=[];
   }
   renderList();
@@ -758,7 +758,7 @@ async function loadList(){
 
 function newScript(){
   document.getElementById('editorName').value='payload.txt';
-  document.getElementById('editorBody').value='REM New script\nDEFAULTDELAY 50\n';
+  document.getElementById('editorBody').value='REM Yeni betik\nDEFAULTDELAY 50\n';
   document.getElementById('editorBody').focus();
 }
 
@@ -780,17 +780,18 @@ async function fetchScriptContent(name){
 async function loadScript(forcedName){
   const name=(forcedName||document.getElementById('editorName').value).trim();
   const body=document.getElementById('editorBody');
-  if(!name){log('Enter a filename');return;}
+  if(!name){log('Bir dosya adı girin');return;}
   document.getElementById('editorName').value=name;
-  body.value='Loading...';
+  const previousBody=body.value;
+  body.value='Yükleniyor…';
   try{
     const text=await fetchScriptContent(name);
     body.value=text;
     const preview=text.split('\n')[0].slice(0,60);
-    log('Loaded: '+name+' | '+preview+(text.length>60?'...':''));
+    log('Yüklendi: '+name+' | '+preview+(text.length>60?'...':''));
   }catch(e){
-    body.value='REM Load failed: '+e.message+'\nREM File: '+name;
-    log('Load failed: '+e.message);
+    body.value=previousBody;
+    log('Yükleme başarısız: '+e.message);
   }
 }
 
@@ -801,23 +802,27 @@ async function openEditor(name){
 }
 
 async function saveScript(){
-  const raw=document.getElementById('editorName').value.trim();
-  const name=raw;
+  const name=document.getElementById('editorName').value.trim();
   const content=document.getElementById('editorBody').value;
-  if(!name){log('Enter a filename');return;}
+  if(!name){log('Bir dosya adı girin');return false;}
   const fd=new FormData();
   fd.append('name',name);
   fd.append('content',content);
-  const r=await fetch('/script',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  await loadList();
+  try{
+    const message=await requestText('/script',{method:'POST',body:fd});
+    log(message);
+    await loadList();
+    return true;
+  }catch(e){
+    log('Kaydetme başarısız: '+e.message);
+    return false;
+  }
 }
 
 async function runEditorScript(){
-  const raw=document.getElementById('editorName').value.trim();
-  const name=raw;
-  if(!name){log('Enter a filename');return;}
-  await saveScript();
+  const name=document.getElementById('editorName').value.trim();
+  if(!name){log('Bir dosya adı girin');return;}
+  if(!await saveScript()) return;
   await runScript(name);
 }
 
@@ -837,22 +842,30 @@ function duckHeaders(){
   if(pw) h['X-Duck-Password']=pw;
   return h;
 }
+async function requestText(url, options={}){
+  let response;
+  try{ response=await fetch(url,{...options,headers:{...duckHeaders(),...(options.headers||{})}}); }
+  catch(e){ throw new Error('Bağlantı hatası: '+(e?.message||String(e))); }
+  const text=await response.text();
+  if(!response.ok) throw new Error(text||('HTTP '+response.status));
+  return text;
+}
 
 async function refreshStatus(){
   try{
-    const r=await fetch('/status',{headers:duckHeaders()});
-    const s=await r.json();
+    const raw=await requestText('/status');
+    const s=JSON.parse(raw);
     document.getElementById('ssidVal').textContent=s.ssid||'—';
     document.getElementById('chVal').textContent=(s.channel??'—');
-    document.getElementById('autorunVal').textContent=s.autorunEnabled ? (s.autorunScript||'') : 'disabled';
+    document.getElementById('autorunVal').textContent=s.autorunEnabled ? (s.autorunScript||'') : 'devre dışı';
     document.getElementById('autorun').value=s.autorunScript||'';
-    setChip(document.getElementById('chipRunning'), s.running?'Running':'Idle', s.running?'good':'subtle');
+    setChip(document.getElementById('chipRunning'), s.running?'Çalışıyor':'Boşta', s.running?'good':'subtle');
     const chipHid=document.getElementById('chipHID');
-    if(chipHid) setChip(chipHid, s.hid?'HID on':'HID off', s.hid?'good':'subtle');
+    if(chipHid) setChip(chipHid, s.hid?'HID açık':'HID kapalı', s.hid?'good':'subtle');
     const runEl=document.getElementById('runLineVal');
-    if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ line '+s.line) : '—';
+    if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ satır '+s.line) : '—';
   }catch(e){
-    setChip(document.getElementById('chipRunning'), 'Offline', 'bad');
+    setChip(document.getElementById('chipRunning'), 'Çevrimdışı', 'bad');
   }
 }
 
@@ -862,28 +875,41 @@ async function loadLibraryList(){
   ul.innerHTML='';
   try{
     const r=await fetch('/library?all=1',{headers:duckHeaders()});
-    if(!r.ok){log('Library: '+await r.text());return;}
+    if(!r.ok){log('Kütüphane: '+await r.text());return;}
     const j=await r.json();
     const items=[...new Set(Array.isArray(j)?j:(j.items||[]))];
     if(!items.length){
       const empty=document.createElement('li');
       empty.className='muted';
-      empty.textContent='No scripts are available. Upload a script or restart the device to install built-in examples.';
+      empty.textContent='Kullanılabilir betik yok. Bir betik yükleyin veya yerleşik örnekleri yüklemek için cihazı yeniden başlatın.';
       ul.appendChild(empty);
       return;
     }
     items.forEach(p=>appendScriptRow(ul,p,{showRun:true,showDelete:false}));
-  }catch(e){log('Library: '+e);}
+  }catch(e){log('Kütüphane: '+e);}
 }
 
+function translateExecLog(value){
+  return value
+    .replace(/\[INFO\]/g,'[BİLGİ]')
+    .replace(/\[WARN\]/g,'[UYARI]')
+    .replace(/\[ERR\]/g,'[HATA]')
+    .replace(/\bStarted\b/g,'Başlatıldı')
+    .replace(/\bStopped\b/g,'Durduruldu')
+    .replace(/\bFinished\b/g,'Tamamlandı')
+    .replace(/\bCannot open script:/g,'Betik açılamadı:')
+    .replace(/\bOpen failed:/g,'Açma başarısız:')
+    .replace(/\bError at line\b/g,'Satırda hata:')
+    .replace(/\bAPPEND\b/g,'EKLE')
+    .replace(/\bSAVE\b/g,'KAYDET');
+}
 async function refreshExecLog(){
   const el=document.getElementById('execLog');
   if(!el) return;
   try{
-    const r=await fetch('/exec/log?format=text',{headers:duckHeaders()});
-    el.textContent=await r.text();
+    el.textContent=translateExecLog(await requestText('/exec/log?format=text'));
     el.scrollTop=el.scrollHeight;
-  }catch(e){el.textContent=String(e);}
+  }catch(e){el.textContent='Kayıt alınamadı: '+e.message;}
 }
 
 async function runScript(s){
@@ -891,41 +917,46 @@ async function runScript(s){
     const r=await fetch('/run?s='+encodeURIComponent(s),{headers:duckHeaders()});
     const t=await r.text();
     if(!r.ok){
-      log(`Run failed (${r.status}): ${t}`);
+      log(`Çalıştırma başarısız (${r.status}): ${t}`);
       return;
     }
     log(t);
     refreshStatus();
   }catch(e){
-    log('Run error: '+(e?.message||String(e)));
+    log('Çalıştırma hatası: '+(e?.message||String(e)));
   }
 }
 
 async function delScript(s){
-  if(!confirm(`Delete ${s}?`)) return;
-  const r=await fetch('/delete?s='+encodeURIComponent(s),{headers:duckHeaders()});
-  log(await r.text());
-  await loadList();
-  refreshStatus();
+  if(!confirm(s+' silinsin mi?')) return;
+  try{
+    log(await requestText('/delete?s='+encodeURIComponent(s)));
+    await loadList();
+    await refreshStatus();
+  }catch(e){log('Silme başarısız: '+e.message);}
 }
 
 document.getElementById('uploadForm').addEventListener('submit',async(e)=>{
   e.preventDefault();
-  const f=document.getElementById('file').files[0];
-  if(!f){log('No file selected');return;}
+  const input=document.getElementById('file');
+  const f=input.files[0];
+  if(!f){log('Dosya seçilmedi');return;}
   const fd=new FormData();
-  fd.append('file', f);
-  const r=await fetch('/upload',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  await loadList();
+  fd.append('file',f);
+  try{
+    log(await requestText('/upload',{method:'POST',body:fd}));
+    input.value='';
+    await loadList();
+  }catch(err){log('Yükleme başarısız: '+err.message);}
 });
 
 async function saveAutorun(){
   const fd=new FormData();
   fd.append('autorun_script',document.getElementById('autorun').value.trim());
-  const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  refreshStatus();
+  try{
+    log(await requestText('/settings',{method:'POST',body:fd}));
+    await refreshStatus();
+  }catch(e){log('Otomatik başlatma kaydedilemedi: '+e.message);}
 }
 
 async function sendLine(){
@@ -934,9 +965,10 @@ async function sendLine(){
   if(!line) return;
   const fd=new FormData();
   fd.append('line',line);
-  const r=await fetch('/send',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  el.value='';
+  try{
+    log(await requestText('/send',{method:'POST',body:fd}));
+    el.value='';
+  }catch(e){log('Komut gönderilemedi: '+e.message);}
 }
 
 (function(){
@@ -947,6 +979,10 @@ async function sendLine(){
   if(['dashboard','scripts','library','logs'].includes(initial)) activateTab(initial);
   const p=document.getElementById('duckPw');
   if(p) p.value=sessionStorage.getItem('duckPw')||'';
+  const line=document.getElementById('line');
+  if(line) line.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();sendLine();}
+  });
   const en=document.getElementById('editorName');
   if(en){
     en.addEventListener('keydown',e=>{
@@ -971,42 +1007,84 @@ function duckHeaders(){
   if(pw) h['X-Duck-Password']=pw;
   return h;
 }
+async function settingsRequest(url,options={}){
+  let response;
+  try{response=await fetch(url,{...options,headers:{...duckHeaders(),...(options.headers||{})}});}
+  catch(e){throw new Error('Bağlantı hatası: '+(e?.message||String(e)));}
+  const text=await response.text();
+  if(!response.ok) throw new Error(text||('HTTP '+response.status));
+  return text;
+}
 async function loadSettings(){
-  const r=await fetch('/settings',{headers:duckHeaders()});
-  const s=await r.json();
-  document.getElementById('ssid').value=s.ssid||'';
-  document.getElementById('password').value=s.password||'';
-  document.getElementById('channel').value=s.channel||1;
-  if(document.getElementById('stealth')) document.getElementById('stealth').checked=!!s.stealth;
-  if(document.getElementById('hidden_ap')) document.getElementById('hidden_ap').checked=!!s.hidden_ap;
-  if(document.getElementById('web_password')) document.getElementById('web_password').value=s.web_password||'';
-  if(document.getElementById('autorun_delay_min')) document.getElementById('autorun_delay_min').value=s.autorun_delay_min||0;
-  if(document.getElementById('autorun_delay_max')) document.getElementById('autorun_delay_max').value=s.autorun_delay_max||0;
+  try{
+    const raw=await settingsRequest('/settings');
+    const s=JSON.parse(raw);
+    document.getElementById('ssid').value=s.ssid||'';
+    document.getElementById('password').value=s.password||'';
+    document.getElementById('channel').value=s.channel||1;
+    if(document.getElementById('stealth')) document.getElementById('stealth').checked=!!s.stealth;
+    if(document.getElementById('hidden_ap')) document.getElementById('hidden_ap').checked=!!s.hidden_ap;
+    if(document.getElementById('web_password')) document.getElementById('web_password').value=s.web_password||'';
+    if(document.getElementById('autorun_delay_min')) document.getElementById('autorun_delay_min').value=s.autorun_delay_min||0;
+    if(document.getElementById('autorun_delay_max')) document.getElementById('autorun_delay_max').value=s.autorun_delay_max||0;
+  }catch(e){log('Ayarlar yüklenemedi: '+e.message);}
 }
 async function saveSettings(){
+  const ssid=document.getElementById('ssid').value.trim();
+  const password=document.getElementById('password').value;
+  const channel=Number(document.getElementById('channel').value);
+  const minDelay=Number(document.getElementById('autorun_delay_min')?.value||0);
+  const maxDelay=Number(document.getElementById('autorun_delay_max')?.value||0);
+  if(!ssid||ssid.length>32){log('SSID 1–32 karakter olmalıdır.');return;}
+  if(password.length<8||password.length>63){log('Wi‑Fi parolası 8–63 karakter olmalıdır.');return;}
+  if(!Number.isInteger(channel)||channel<1||channel>13){log('Wi‑Fi kanalı 1–13 arasında olmalıdır.');return;}
+  if(!Number.isInteger(minDelay)||!Number.isInteger(maxDelay)||minDelay<0||maxDelay<0||minDelay>65535||maxDelay>65535||maxDelay<minDelay){log('Otomatik başlatma gecikme aralığı geçersiz.');return;}
   const fd=new FormData();
-  fd.append('ssid',document.getElementById('ssid').value.trim());
-  fd.append('password',document.getElementById('password').value);
-  fd.append('channel',document.getElementById('channel').value);
+  fd.append('ssid',ssid);
+  fd.append('password',password);
+  fd.append('channel',String(channel));
   if(document.getElementById('stealth')) fd.append('stealth',document.getElementById('stealth').checked?'1':'0');
   if(document.getElementById('hidden_ap')) fd.append('hidden_ap',document.getElementById('hidden_ap').checked?'1':'0');
-  if(document.getElementById('web_password')) fd.append('web_password',document.getElementById('web_password').value);
-  if(document.getElementById('autorun_delay_min')) fd.append('autorun_delay_min',document.getElementById('autorun_delay_min').value);
-  if(document.getElementById('autorun_delay_max')) fd.append('autorun_delay_max',document.getElementById('autorun_delay_max').value);
-  const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
+  const webPassword=document.getElementById('web_password');
+  if(webPassword) fd.append('web_password',webPassword.value);
+  if(document.getElementById('autorun_delay_min')) fd.append('autorun_delay_min',String(minDelay));
+  if(document.getElementById('autorun_delay_max')) fd.append('autorun_delay_max',String(maxDelay));
+  try{
+    log(await settingsRequest('/settings',{method:'POST',body:fd}));
+    if(webPassword){
+      if(webPassword.value) sessionStorage.setItem('duckPw',webPassword.value);
+      else sessionStorage.removeItem('duckPw');
+    }
+  }catch(e){log('Ayarlar kaydedilemedi: '+e.message);}
 }
 loadSettings();
 )rawliteral";
 
 static const char TERMINAL_JS[] PROGMEM = R"rawliteral(
-const out=document.getElementById('out');const cmd=document.getElementById('cmd');
+const out=document.getElementById('out');
+const cmd=document.getElementById('cmd');
 const wsPw=sessionStorage.getItem('duckPw')||'';
-const wsUrl=`ws://${location.host}/ws${wsPw?'?pw='+encodeURIComponent(wsPw):''}`;
+const wsUrl='ws://'+location.host+'/ws'+(wsPw?'?pw='+encodeURIComponent(wsPw):'');
 const ws=new WebSocket(wsUrl);
-ws.onmessage=e=>{out.textContent+=e.data+"\n";out.scrollTop=out.scrollHeight;};
+function terminalMessage(message){
+  out.textContent+=message+"\n";
+  out.scrollTop=out.scrollHeight;
+}
+ws.onopen=()=>terminalMessage('Terminal bağlantısı kuruldu.');
+ws.onmessage=e=>terminalMessage(e.data);
+ws.onclose=()=>terminalMessage('Terminal bağlantısı kapandı. Sayfayı yenileyerek tekrar bağlanabilirsiniz.');
+ws.onerror=()=>terminalMessage('Terminal bağlantı hatası. Parolayı ve Wi‑Fi bağlantısını kontrol edin.');
 document.getElementById('host').textContent=location.host;
 function clearOut(){out.textContent='';}
-function sendCmd(){if(!cmd.value.trim())return;ws.send(cmd.value);cmd.value='';}
+function sendCmd(){
+  const value=cmd.value.trim();
+  if(!value)return;
+  if(ws.readyState!==WebSocket.OPEN){
+    terminalMessage('Komut gönderilemedi: Terminal bağlantısı hazır değil.');
+    return;
+  }
+  try{ws.send(value);cmd.value='';}
+  catch(e){terminalMessage('Komut gönderilemedi: '+(e?.message||String(e)));}
+}
 cmd.addEventListener('keydown',e=>{if(e.key==='Enter')sendCmd();});
 )rawliteral";

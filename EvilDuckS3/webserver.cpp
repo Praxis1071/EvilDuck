@@ -37,7 +37,7 @@ static bool checkAuth(AsyncWebServerRequest *req) {
 }
 
 static void sendAuthRequired(AsyncWebServerRequest *req) {
-  req->send(401, "text/plain", "Unauthorized — set X-Duck-Password header or ?pw=");
+  req->send(401, "text/plain", "Yetkisiz erişim — X-Duck-Password başlığını veya ?pw= parametresini kullanın.");
 }
 
 static bool isScriptFile(const String &filename) {
@@ -144,24 +144,24 @@ static void handleStorageInfo(AsyncWebServerRequest *req) {
 static void handleDeleteScript(AsyncWebServerRequest *req) {
   if (!checkAuth(req)) { sendAuthRequired(req); return; }
   if (!req->hasParam("s")) {
-    req->send(400, "text/plain", "Missing parameter s");
+    req->send(400, "text/plain", "s parametresi eksik");
     return;
   }
   String filename = req->getParam("s")->value();
   storage::Ref ref;
   if (!parseScriptParam(filename, ref)) {
-    req->send(400, "text/plain", "Invalid script name");
+    req->send(400, "text/plain", "Geçersiz betik adı");
     return;
   }
   if (!storage::exists(ref)) {
-    req->send(404, "text/plain", "Not found");
+    req->send(404, "text/plain", "Bulunamadı");
     return;
   }
   if (!storage::remove(ref)) {
-    req->send(500, "text/plain", "Delete failed");
+    req->send(500, "text/plain", "Silme başarısız");
     return;
   }
-  req->send(200, "text/plain", "Deleted");
+  req->send(200, "text/plain", "Silindi");
 }
 
 static void handleRunScript(AsyncWebServerRequest *req) {
@@ -169,51 +169,51 @@ static void handleRunScript(AsyncWebServerRequest *req) {
   if (req->hasParam("cmd")) {
     String cmd = req->getParam("cmd")->value();
     if (!cmd.length()) {
-      req->send(400, "text/plain", "Empty cmd");
+      req->send(400, "text/plain", "Boş komut");
       return;
     }
     if (!com::executeNow(cmd)) {
-      req->send(400, "text/plain", "Command parse failed");
+      req->send(400, "text/plain", "Komut ayrıştırılamadı");
       return;
     }
-    req->send(200, "text/plain", "Run: " + cmd);
+    req->send(200, "text/plain", "Çalıştırılıyor: " + cmd);
     return;
   }
 
   if (!req->hasParam("s")) {
-    req->send(400, "text/plain", "Missing parameter s");
+    req->send(400, "text/plain", "s parametresi eksik");
     return;
   }
   String filename = req->getParam("s")->value();
   if (!isSafeScriptName(filename)) {
-    req->send(400, "text/plain", "Invalid script name");
+    req->send(400, "text/plain", "Geçersiz betik adı");
     return;
   }
   storage::Ref ref;
   if (!storage::resolveScript(filename, ref)) {
     String libraryBody;
     if (!script_library::readExample(filename, libraryBody)) {
-      req->send(404, "text/plain", "Not found");
+      req->send(404, "text/plain", "Bulunamadı");
       return;
     }
     if (!storage::parseRef(filename, ref)) {
-      req->send(400, "text/plain", "Invalid script name");
+      req->send(400, "text/plain", "Geçersiz betik adı");
       return;
     }
     if (!storage::writeFile(ref, libraryBody)) {
-      req->send(500, "text/plain", "Failed to install library script");
+      req->send(500, "text/plain", "Kütüphane betiği yüklenemedi");
       return;
     }
     if (!storage::resolveScript(filename, ref)) {
-      req->send(500, "text/plain", "Installed library script but could not resolve it");
+      req->send(500, "text/plain", "Kütüphane betiği yüklendi ancak yolu çözümlenemedi");
       return;
     }
   }
   if (!duckscript::run(ref.display)) {
-    req->send(409, "text/plain", "Already running or failed");
+    req->send(409, "text/plain", "Zaten çalışıyor veya başlatılamadı");
     return;
   }
-  req->send(200, "text/plain", "Running");
+  req->send(200, "text/plain", "Çalıştırılıyor");
 }
 
 static void handleSaveSettings(AsyncWebServerRequest *req) {
@@ -221,7 +221,7 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   if (req->hasParam("ssid", true)) {
     String ssid = req->getParam("ssid", true)->value();
     if (!ssid.length() || ssid.length() > 32) {
-      req->send(400, "text/plain", "Invalid ssid");
+      req->send(400, "text/plain", "Geçersiz SSID");
       return;
     }
     settings::setSSID(ssid);
@@ -230,7 +230,7 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   if (req->hasParam("password", true)) {
     String password = req->getParam("password", true)->value();
     if (password.length() < 8 || password.length() > 63) {
-      req->send(400, "text/plain", "Invalid password");
+      req->send(400, "text/plain", "Geçersiz parola");
       return;
     }
     settings::setPassword(password);
@@ -239,7 +239,7 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   if (req->hasParam("channel", true)) {
     uint8_t channel = static_cast<uint8_t>(req->getParam("channel", true)->value().toInt());
     if (channel < 1 || channel > 13) {
-      req->send(400, "text/plain", "Invalid channel");
+      req->send(400, "text/plain", "Geçersiz kanal");
       return;
     }
     settings::setChannel(channel);
@@ -248,13 +248,13 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   if (req->hasParam("autorun_script", true)) {
     String scriptName = req->getParam("autorun_script", true)->value();
     if (scriptName.length() && !isSafeScriptName(scriptName)) {
-      req->send(400, "text/plain", "Invalid script name");
+      req->send(400, "text/plain", "Geçersiz betik adı");
       return;
     }
     if (scriptName.length()) {
       storage::Ref ref;
       if (!storage::resolveScript(scriptName, ref)) {
-        req->send(404, "text/plain", "Script not found");
+        req->send(404, "text/plain", "Betik bulunamadı");
         return;
       }
     }
@@ -277,7 +277,7 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   }
 
   settings::save();
-  req->send(200, "text/plain", "OK (reboot to apply hidden AP)");
+  req->send(200, "text/plain", "Tamam (gizli erişim noktasını uygulamak için yeniden başlatın)");
 }
 
 static void handleGetSettings(AsyncWebServerRequest *req) {
@@ -301,25 +301,25 @@ static void onUpload(AsyncWebServerRequest *request, String filename, size_t ind
   if (!index) {
     if (!checkAuth(request)) {
       uploadRejected = true;
-      request->send(401, "text/plain", "Unauthorized");
+      request->send(401, "text/plain", "Yetkisiz erişim");
       return;
     }
     uploadRejected = false;
     if (!isSafeScriptName(filename)) {
       uploadRejected = true;
-      request->send(400, "text/plain", "Invalid script name");
+      request->send(400, "text/plain", "Geçersiz betik adı");
       return;
     }
     storage::Ref ref;
     if (!storage::parseRef(filename, ref)) {
       uploadRejected = true;
-      request->send(400, "text/plain", "Invalid script name");
+      request->send(400, "text/plain", "Geçersiz betik adı");
       return;
     }
     uploadFile = SPIFFS.open(ref.path, FILE_WRITE);
     if (!uploadFile) {
       uploadRejected = true;
-      request->send(500, "text/plain", "Open failed");
+      request->send(500, "text/plain", "Dosya açılamadı");
       return;
     }
   }
@@ -329,14 +329,14 @@ static void onUpload(AsyncWebServerRequest *request, String filename, size_t ind
     if (written != len) {
       uploadRejected = true;
       uploadFile.close();
-      request->send(500, "text/plain", "Write failed");
+      request->send(500, "text/plain", "Yazma başarısız");
     }
   }
 
   if (final) {
     if (uploadFile) uploadFile.close();
     if (!uploadRejected) {
-      request->send(200, "text/plain", "Uploaded");
+      request->send(200, "text/plain", "Yüklendi");
     }
   }
 }
@@ -397,12 +397,12 @@ static bool loadScriptBody(const String &filename, String &body, String &err, in
   String name = filename;
   name.trim();
   if (!name.length()) {
-    err = "Empty name";
+    err = "Boş ad";
     httpCode = 400;
     return false;
   }
   if (!isSafeScriptName(name)) {
-    err = "Invalid script name";
+    err = "Geçersiz betik adı";
     httpCode = 400;
     return false;
   }
@@ -416,7 +416,7 @@ static bool loadScriptBody(const String &filename, String &body, String &err, in
     httpCode = 200;
     return true;
   }
-  err = "Not found: " + name;
+  err = "Bulunamadı: " + name;
   httpCode = 404;
   return false;
 }
@@ -424,7 +424,7 @@ static bool loadScriptBody(const String &filename, String &body, String &err, in
 static void handleGetScript(AsyncWebServerRequest *req) {
   if (!checkAuth(req)) { sendAuthRequired(req); return; }
   if (!req->hasParam("s")) {
-    req->send(400, "text/plain", "Missing parameter s");
+    req->send(400, "text/plain", "s parametresi eksik");
     return;
   }
   String body, err;
@@ -439,7 +439,7 @@ static void handleGetScript(AsyncWebServerRequest *req) {
 static void handleLoadScriptPost(AsyncWebServerRequest *req) {
   if (!checkAuth(req)) { sendAuthRequired(req); return; }
   if (!req->hasParam("name", true)) {
-    req->send(400, "text/plain", "Missing name");
+    req->send(400, "text/plain", "Betik adı eksik");
     return;
   }
   String body, err;
@@ -454,44 +454,44 @@ static void handleLoadScriptPost(AsyncWebServerRequest *req) {
 static void handleSaveScript(AsyncWebServerRequest *req) {
   if (!checkAuth(req)) { sendAuthRequired(req); return; }
   if (!req->hasParam("name", true) || !req->hasParam("content", true)) {
-    req->send(400, "text/plain", "Missing name or content");
+    req->send(400, "text/plain", "Betik adı veya içeriği eksik");
     return;
   }
   String filename = req->getParam("name", true)->value();
   filename.trim();
   if (!isSafeScriptName(filename)) {
-    req->send(400, "text/plain", "Invalid script name");
+    req->send(400, "text/plain", "Geçersiz betik adı");
     return;
   }
   storage::Ref ref;
   if (!parseScriptParam(filename, ref)) {
-    req->send(400, "text/plain", "Invalid name");
+    req->send(400, "text/plain", "Geçersiz ad");
     return;
   }
   String content = req->getParam("content", true)->value();
   if (!storage::writeFile(ref, content)) {
-    req->send(500, "text/plain", "Write failed");
+    req->send(500, "text/plain", "Yazma başarısız");
     return;
   }
-  req->send(200, "text/plain", "Saved to " + ref.display);
+  req->send(200, "text/plain", "Şuraya kaydedildi: " + ref.display);
 }
 
 static void handleSendLine(AsyncWebServerRequest *req) {
   if (!checkAuth(req)) { sendAuthRequired(req); return; }
   if (!req->hasParam("line", true)) {
-    req->send(400, "text/plain", "Missing line");
+    req->send(400, "text/plain", "Satır eksik");
     return;
   }
   String line = req->getParam("line", true)->value();
   if (!line.length()) {
-    req->send(400, "text/plain", "Empty line");
+    req->send(400, "text/plain", "Boş satır");
     return;
   }
   if (!com::executeNow(line)) {
-    req->send(400, "text/plain", "Command parse failed");
+    req->send(400, "text/plain", "Komut ayrıştırılamadı");
     return;
   }
-  req->send(200, "text/plain", "OK");
+  req->send(200, "text/plain", "Tamam");
 }
 
 static void wsOut(const char *s) {
@@ -593,15 +593,15 @@ void begin() {
   server.on("/update", HTTP_POST,
             [](AsyncWebServerRequest *request) {
               if (!checkAuth(request)) {
-                request->send(401, "text/plain", "Unauthorized");
+                request->send(401, "text/plain", "Yetkisiz erişim");
                 return;
               }
               if (fwUpdateOk && !fwUpdateRejected) {
-                request->send(200, "text/plain", "OK");
+                request->send(200, "text/plain", "Tamam");
                 delay(100);
                 ESP.restart();
               } else {
-                request->send(500, "text/plain", "FAIL");
+                request->send(500, "text/plain", "BAŞARISIZ");
               }
             },
             onFirmwareUpload);
