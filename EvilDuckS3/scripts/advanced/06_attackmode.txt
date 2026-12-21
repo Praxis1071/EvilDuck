@@ -1,5 +1,5 @@
-REM Enable HID + USB storage (needs MSC + SD)
-ATTACKMODE HID STORAGE
+REM HID-only mode test; run only on a device you own
+ATTACKMODE HID
 DELAY 500
-STRING HID and MSC modes requested
+STRING EvilDuck HID mode is active
 ENTER
