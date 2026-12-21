@@ -86,17 +86,9 @@ String listSpiffsOnlyJson() {
 }
 
 String listCombinedJson() {
-  String j = listJson();
-  String spiffs = storage::listAllScriptsJson();
-  if (spiffs.length() <= 2) return j;
-  String inner = spiffs.substring(1, spiffs.length() - 1);
-  if (!inner.length()) return j;
-  if (j.length() <= 2) return spiffs;
-  j.remove(j.length() - 1);
-  j += ",";
-  j += inner;
-  j += "]";
-  return j;
+  // Built-in examples are installed into SPIFFS during boot. Return the
+  // device filesystem list once to avoid duplicate entries in the web UI.
+  return storage::listAllScriptsJson();
 }
 
 bool readFirmware(const String &name, String &out) {
