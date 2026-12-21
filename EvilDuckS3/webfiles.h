@@ -219,11 +219,6 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
         </label>
         <label class="field"><span class="label"><input type="checkbox" id="stealth" /> Stealth mode</span></label>
         <label class="field"><span class="label"><input type="checkbox" id="hidden_ap" /> Hidden AP (reboot)</span></label>
-        <label class="field"><span class="label"><input type="checkbox" id="disable_led" /> Disable LED commands</span></label>
-        <label class="field"><span class="label">Static LED color</span>
-          <input class="input" id="led_color" type="color" value="#000028" />
-          <span class="hint">Used when idle/ready. Running scripts show purple and errors show red.</span>
-        </label>
         <label class="field"><span class="label">Autorun delay min (ms)</span>
           <input class="input mono" id="autorun_delay_min" type="number" min="0" />
         </label>
