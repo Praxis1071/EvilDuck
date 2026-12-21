@@ -12,6 +12,12 @@ String normalizePath(const String &in) {
   if (in[0] == '/') return in;
   return "/" + in;
 }
+
+String normalizedFileName(const String &rawName) {
+  String name = rawName;
+  if (!name.startsWith("/")) name = "/" + name;
+  return name;
+}
 }
 
 namespace spiffs {
@@ -30,17 +36,20 @@ size_t usedBytes() { return SPIFFS.usedBytes(); }
 size_t freeBytes() { return SPIFFS.totalBytes() - SPIFFS.usedBytes(); }
 
 String listDir(const String &path) {
+  String prefix = normalizePath(path);
+  if (prefix != "/" && !prefix.endsWith("/")) prefix += "/";
+
   String output;
-  File root = SPIFFS.open(normalizePath(path));
-  if (!root || !root.isDirectory()) return "";
+  File root = SPIFFS.open("/");
+  if (!root) return output;
 
   File file = root.openNextFile();
   while (file) {
-    output += String(file.name());
-    if (!file.isDirectory()) {
-      output += " (" + String(file.size()) + ")\n";
-    } else {
-      output += "/\n";
+    String name = normalizedFileName(String(file.name()));
+    bool match = prefix == "/" ? true : name.startsWith(prefix);
+    if (match) {
+      output += name;
+      output += " (" + String(file.size()) + ")\\n";
     }
     file = root.openNextFile();
   }
@@ -48,9 +57,9 @@ String listDir(const String &path) {
 }
 
 bool create(const String &path) {
-  File f = SPIFFS.open(normalizePath(path), FILE_WRITE);
-  if (!f) return false;
-  f.close();
+  File file = SPIFFS.open(normalizePath(path), FILE_WRITE);
+  if (!file) return false;
+  file.close();
   return true;
 }
 
@@ -63,22 +72,24 @@ bool rename(const String &from, const String &to) {
 }
 
 bool append(const String &path, const String &content) {
-  File f = SPIFFS.open(normalizePath(path), FILE_APPEND);
-  if (!f) return false;
-  size_t written = f.print(content);
-  f.close();
+  File file = SPIFFS.open(normalizePath(path), FILE_APPEND);
+  if (!file) return false;
+  size_t written = file.print(content);
+  file.close();
   return written == content.length();
 }
 
 String readFile(const String &path) {
-  File f = SPIFFS.open(normalizePath(path), FILE_READ);
-  if (!f) return "";
-  String out = f.readString();
-  f.close();
+  File file = SPIFFS.open(normalizePath(path), FILE_READ);
+  if (!file) return "";
+  String out = file.readString();
+  file.close();
   return out;
 }
 
-bool format() { return SPIFFS.format(); }
+bool format() {
+  return SPIFFS.format();
+}
 
 bool streamOpen(const String &path) {
   streamClose();
@@ -104,24 +115,24 @@ size_t streamWrite(const char *data, size_t len) {
 }
 
 size_t streamRead(char *buffer, size_t maxLen) {
-  if (!streamFile || maxLen == 0 || !streamPath.length()) return 0;
-  File rf = SPIFFS.open(streamPath, FILE_READ);
-  if (!rf) return 0;
-  rf.seek(streamReadOffset);
-  size_t readLen = rf.readBytes(buffer, maxLen - 1);
-  buffer[readLen] = '\0';
+  if (!streamFile || maxLen < 2 || !streamPath.length()) return 0;
+  File readFileHandle = SPIFFS.open(streamPath, FILE_READ);
+  if (!readFileHandle) return 0;
+  readFileHandle.seek(streamReadOffset);
+  size_t readLen = readFileHandle.readBytes(buffer, maxLen - 1);
+  buffer[readLen] = '\\0';
   streamReadOffset += readLen;
-  rf.close();
+  readFileHandle.close();
   return readLen;
 }
 
 bool streamAvailable() {
   if (!streamFile || !streamPath.length()) return false;
-  File rf = SPIFFS.open(streamPath, FILE_READ);
-  if (!rf) return false;
-  bool avail = rf.size() > streamReadOffset;
-  rf.close();
-  return avail;
+  File readFileHandle = SPIFFS.open(streamPath, FILE_READ);
+  if (!readFileHandle) return false;
+  bool available = readFileHandle.size() > streamReadOffset;
+  readFileHandle.close();
+  return available;
 }
 
 }
