@@ -43,8 +43,6 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
         <div class="row gap">
           <span id="chipRunning" class="chip">Checking…</span>
           <span id="chipHID" class="chip subtle">HID</span>
-          <span id="chipSD" class="chip subtle">SD</span>
-          <span id="chipStorage" class="chip subtle">MSC</span>
           <span id="chipAP" class="chip subtle">AP</span>
         </div>
       </div>
@@ -93,13 +91,6 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
             <span class="label">Script file</span>
             <input class="input" type="file" id="file" name="file" accept=".txt,.duck" required />
           </label>
-          <label class="field">
-            <span class="label">Destination</span>
-            <select class="input" id="uploadStorage" name="storage">
-              <option value="spiffs">SPIFFS</option>
-              <option value="sd">SD card</option>
-            </select>
-          </label>
           <button class="btn primary" type="submit">Upload</button>
           <div class="hint">Use <code class="mono">.txt</code> or <code class="mono">.duck</code>.</div>
         </form>
@@ -131,13 +122,6 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
             <span class="label">Filename</span>
             <input class="input mono" id="editorName" placeholder="demos/01_hello_windows.txt" autocomplete="off" />
             <span class="hint">Click a script in the list below to load it into the editor.</span>
-          </label>
-          <label class="field">
-            <span class="label">Save to</span>
-            <select class="input" id="editorStorage">
-              <option value="spiffs">SPIFFS (internal)</option>
-              <option value="sd">SD card</option>
-            </select>
           </label>
           <textarea class="editor mono" id="editorBody" rows="14" placeholder="Select a script from the list to edit it here."></textarea>
         </div>
@@ -803,10 +787,6 @@ async function loadScript(forcedName){
   const body=document.getElementById('editorBody');
   if(!name){log('Enter a filename');return;}
   document.getElementById('editorName').value=name;
-  if(name.startsWith('sd:')||name.startsWith('SD:')){
-    const sel=document.getElementById('editorStorage');
-    if(sel) sel.value='sd';
-  }
   body.value='Loading...';
   try{
     const text=await fetchScriptContent(name);
@@ -820,31 +800,19 @@ async function loadScript(forcedName){
 }
 
 async function openEditor(name){
-  const sel=document.getElementById('editorStorage');
-  if(sel) sel.value=(name.startsWith('sd:')||name.startsWith('SD:'))?'sd':'spiffs';
   activateTab('scripts');
   await loadScript(name);
   document.getElementById('editorBody').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
-function scriptRefName(raw, storage){
-  let n=raw.trim();
-  if(!n) return '';
-  if(n.startsWith('sd:')) return n;
-  if(storage==='sd') return 'sd:'+n;
-  return n;
-}
-
 async function saveScript(){
   const raw=document.getElementById('editorName').value.trim();
-  const storage=document.getElementById('editorStorage').value;
-  const name=scriptRefName(raw, storage);
+  const name=raw;
   const content=document.getElementById('editorBody').value;
   if(!name){log('Enter a filename');return;}
   const fd=new FormData();
   fd.append('name',name);
   fd.append('content',content);
-  fd.append('storage', storage);
   const r=await fetch('/script',{method:'POST',body:fd,headers:duckHeaders()});
   log(await r.text());
   await loadList();
@@ -852,8 +820,7 @@ async function saveScript(){
 
 async function runEditorScript(){
   const raw=document.getElementById('editorName').value.trim();
-  const storage=document.getElementById('editorStorage').value;
-  const name=scriptRefName(raw, storage);
+  const name=raw;
   if(!name){log('Enter a filename');return;}
   await saveScript();
   await runScript(name);
@@ -885,14 +852,10 @@ async function refreshStatus(){
     document.getElementById('autorunVal').textContent=s.autorunEnabled ? (s.autorunScript||'') : 'disabled';
     document.getElementById('autorun').value=s.autorunScript||'';
     setChip(document.getElementById('chipRunning'), s.running?'Running':'Idle', s.running?'good':'subtle');
-    const chipSd=document.getElementById('chipSD');
-    if(chipSd) setChip(chipSd, s.sdReady?'SD OK':'No SD', s.sdReady?'good':'subtle');
     const chipHid=document.getElementById('chipHID');
     if(chipHid) setChip(chipHid, s.hid?'HID on':'HID off', s.hid?'good':'subtle');
     const runEl=document.getElementById('runLineVal');
     if(runEl) runEl.textContent=s.running ? ((s.script||'?')+' @ line '+s.line) : '—';
-    const chipSt=document.getElementById('chipStorage');
-    if(chipSt) setChip(chipSt, s.storage?'MSC on':'MSC off', s.storage?'good':'subtle');
   }catch(e){
     setChip(document.getElementById('chipRunning'), 'Offline', 'bad');
   }
@@ -957,8 +920,7 @@ document.getElementById('uploadForm').addEventListener('submit',async(e)=>{
   if(!f){log('No file selected');return;}
   const fd=new FormData();
   fd.append('file', f);
-  const dest=document.getElementById('uploadStorage')?.value||'spiffs';
-  const r=await fetch('/upload?storage='+encodeURIComponent(dest),{method:'POST',body:fd,headers:duckHeaders()});
+  const r=await fetch('/upload',{method:'POST',body:fd,headers:duckHeaders()});
   log(await r.text());
   await loadList();
 });
