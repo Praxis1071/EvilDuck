@@ -33,7 +33,7 @@ pio run
 Script kaynaklarını SPIFFS veri klasörüne eşitleyip imajı oluşturmak için:
 
 ```bash
-bash scripts/sync_to_data.sh
+bash EvilDuckS3/scripts/sync_to_data.sh
 pio run -t buildfs
 ```
 
