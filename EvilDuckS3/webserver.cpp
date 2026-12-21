@@ -14,7 +14,6 @@
 
 #include <WiFi.h>
 #include <SPIFFS.h>
-#include <SD.h>
 #include <ESPAsyncWebServer.h>
 #include <Update.h>
 
@@ -45,11 +44,6 @@ static bool isScriptFile(const String &filename) {
   return filename.endsWith(".txt") || filename.endsWith(".duck");
 }
 
-static String scriptBaseName(const String &name) {
-  if (name.startsWith("sd:") || name.startsWith("SD:")) return name.substring(3);
-  return name;
-}
-
 static bool isSafeScriptName(const String &name) {
   String base = scriptBaseName(name);
   if (!base.length() || !isScriptFile(base)) return false;
@@ -69,20 +63,6 @@ static bool parseScriptParam(const String &name, storage::Ref &ref) {
   if (!isSafeScriptName(name)) return false;
   if (!storage::parseRef(name, ref)) return false;
   return true;
-}
-
-static bool wantsSdStorage(AsyncWebServerRequest *req) {
-  if (req->hasParam("storage")) {
-    String v = req->getParam("storage")->value();
-    v.toLowerCase();
-    return v == "sd";
-  }
-  if (req->hasParam("storage", true)) {
-    String v = req->getParam("storage", true)->value();
-    v.toLowerCase();
-    return v == "sd";
-  }
-  return false;
 }
 
 static String getContentType(const String &filename) {
@@ -321,22 +301,12 @@ static void onUpload(AsyncWebServerRequest *request, String filename, size_t ind
       return;
     }
     storage::Ref ref;
-    if (wantsSdStorage(request)) {
-      if (!storage::parseRef("sd:" + scriptBaseName(filename), ref)) {
-        uploadRejected = true;
-        request->send(400, "text/plain", "SD not available");
-        return;
-      }
-#if SD_ENABLED
-      uploadFile = SD.open(ref.path, FILE_WRITE);
-#else
+    if (!storage::parseRef(filename, ref)) {
       uploadRejected = true;
-      request->send(400, "text/plain", "SD disabled");
+      request->send(400, "text/plain", "Invalid script name");
       return;
-#endif
-    } else {
-      uploadFile = SPIFFS.open("/" + scriptBaseName(filename), FILE_WRITE);
     }
+    uploadFile = SPIFFS.open(ref.path, FILE_WRITE);
     if (!uploadFile) {
       uploadRejected = true;
       request->send(500, "text/plain", "Open failed");
@@ -391,8 +361,6 @@ static void handleStatus(AsyncWebServerRequest *req) {
   json += settings::getSSID();
   json += "\",\"channel\":";
   json += String(settings::getChannel());
-  json += ",\"sdReady\":";
-  json += storage::sdReady() ? "true" : "false";
   json += ",\"script\":\"";
   json += duckscript::runningScript();
   json += "\",\"line\":";
@@ -401,8 +369,6 @@ static void handleStatus(AsyncWebServerRequest *req) {
   json += duckscript::lastError();
   json += "\",\"hid\":";
   json += attackmode::hidEnabled() ? "true" : "false";
-  json += ",\"storage\":";
-  json += attackmode::storageEnabled() ? "true" : "false";
   json += "}";
   req->send(200, "application/json", json);
 }
@@ -499,20 +465,9 @@ static void handleSaveScript(AsyncWebServerRequest *req) {
     return;
   }
   storage::Ref ref;
-  if (wantsSdStorage(req)) {
-    String sdName = filename;
-    if (!sdName.startsWith("sd:") && !sdName.startsWith("SD:")) {
-      sdName = "sd:" + scriptBaseName(filename);
-    }
-    if (!parseScriptParam(sdName, ref)) {
-      req->send(400, "text/plain", "SD not available");
-      return;
-    }
-  } else {
-    if (!parseScriptParam(filename, ref)) {
-      req->send(400, "text/plain", "Invalid name");
-      return;
-    }
+  if (!parseScriptParam(filename, ref)) {
+    req->send(400, "text/plain", "Invalid name");
+    return;
   }
   String content = req->getParam("content", true)->value();
   if (!storage::writeFile(ref, content)) {
