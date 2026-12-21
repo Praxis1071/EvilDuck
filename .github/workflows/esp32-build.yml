@@ -52,7 +52,13 @@ jobs:
               missing = sorted(refs - ids)
               if missing:
                   raise SystemExit(f"{js_name}: HTML ID missing: {missing}")
-              print(f"{js_name}: syntax and {len(refs)} element IDs OK")
+              handlers = set(re.findall(r"""(?:onclick|onchange|oninput)=["']([A-Za-z_$][\\w$]*)\\s*\\(""", html))
+              declared = set(re.findall(r"""\\bfunction\\s+([A-Za-z_$][\\w$]*)\\s*\\(""", js))
+              declared.update(re.findall(r"""\\b(?:const|let)\\s+([A-Za-z_$][\\w$]*)\\s*=""", js))
+              missing_handlers = sorted(handlers - declared)
+              if missing_handlers:
+                  raise SystemExit(f"{js_name}: HTML handler missing: {missing_handlers}")
+              print(f"{js_name}: syntax, {len(refs)} element IDs and {len(handlers)} handlers OK")
           PY
       - name: Build firmware
         run: pio run -e esp32-s3-n16r8
