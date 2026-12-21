@@ -3,7 +3,7 @@
 
 static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -164,7 +164,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
 static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -244,7 +244,7 @@ static const char SETTINGS_HTML[] PROGMEM = R"rawliteral(
 
 static const char TERMINAL_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -292,7 +292,7 @@ static const char TERMINAL_HTML[] PROGMEM = R"rawliteral(
 
 static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -345,7 +345,7 @@ static const char CREDITS_HTML[] PROGMEM = R"rawliteral(
 
 static const char ERROR404_HTML[] PROGMEM = R"rawliteral(
 <!doctype html>
-<html>
+<html lang="tr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
