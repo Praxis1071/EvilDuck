@@ -32,7 +32,7 @@ static const ExampleScript EXAMPLES[] = {
    "REM Save and read a small file in internal flash\n"
    "VAR $msg = captured\n"
    "SAVE logs.txt STRING $msg\n"
-   "APPEND logs.txt STRING \\nmore data\n"},
+   "APPEND logs.txt STRING more data\n"},
   {"examples/hid_demo.txt",
    "REM HID demonstration; test only on a device you own\n"
    "ATTACKMODE HID\n"
@@ -59,14 +59,14 @@ bool allExamplesOnDisk() {
 }
 
 void installIfNeeded() {
-  if (allExamplesOnDisk()) return;
+  // Install only missing examples; never overwrite user-edited scripts.
   for (size_t i = 0; i < sizeof(EXAMPLES) / sizeof(EXAMPLES[0]); ++i) {
     storage::Ref ref;
     if (!storage::parseRef(String(EXAMPLES[i].name), ref)) continue;
-    storage::writeFile(ref, String(EXAMPLES[i].body));
+    if (!storage::exists(ref)) {
+      storage::writeFile(ref, String(EXAMPLES[i].body));
+    }
   }
-  File f = SPIFFS.open("/examples/.installed", FILE_WRITE);
-  if (f) { f.print("1"); f.close(); }
 }
 
 String listJson() {
