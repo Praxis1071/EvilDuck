@@ -782,6 +782,7 @@ async function loadScript(forcedName){
   const body=document.getElementById('editorBody');
   if(!name){log('Bir dosya adı girin');return;}
   document.getElementById('editorName').value=name;
+  const previousBody=body.value;
   body.value='Yükleniyor…';
   try{
     const text=await fetchScriptContent(name);
@@ -789,7 +790,7 @@ async function loadScript(forcedName){
     const preview=text.split('\n')[0].slice(0,60);
     log('Yüklendi: '+name+' | '+preview+(text.length>60?'...':''));
   }catch(e){
-    body.value='REM Betik yüklenemedi: '+e.message+'\nREM Dosya: '+name;
+    body.value=previousBody;
     log('Yükleme başarısız: '+e.message);
   }
 }
