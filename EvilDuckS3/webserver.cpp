@@ -22,6 +22,7 @@ static AsyncWebSocket ws("/ws");
 static File uploadFile;
 static bool uploadRejected = false;
 static bool fwUpdateOk = false;
+static bool fwUpdateRejected = false;
 static AsyncWebSocketClient *activeWsClient = nullptr;
 
 static bool checkAuth(AsyncWebServerRequest *req) {
@@ -111,6 +112,7 @@ static void handleExecLog(AsyncWebServerRequest *req) {
 }
 
 static void handleStorageInfo(AsyncWebServerRequest *req) {
+  if (!checkAuth(req)) { sendAuthRequired(req); return; }
   req->send(200, "application/json", storage::infoJson());
 }
 
@@ -331,20 +333,30 @@ static void onFirmwareUpload(AsyncWebServerRequest *request, String filename, si
   (void)filename;
   if (!index) {
     fwUpdateOk = false;
+    fwUpdateRejected = !checkAuth(request);
+    if (fwUpdateRejected) {
+      request->send(401, "text/plain", "Unauthorized");
+      return;
+    }
     if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+      fwUpdateRejected = true;
       request->send(500, "text/plain", "Update begin failed");
       return;
     }
   }
 
+  if (fwUpdateRejected) return;
+
   if (Update.write(data, len) != len) {
     Update.abort();
+    fwUpdateRejected = true;
     request->send(500, "text/plain", "Update write failed");
     return;
   }
 
   if (final) {
     fwUpdateOk = Update.end(true);
+    if (!fwUpdateOk) fwUpdateRejected = true;
   }
 }
 
@@ -594,7 +606,11 @@ void begin() {
             onUpload);
   server.on("/update", HTTP_POST,
             [](AsyncWebServerRequest *request) {
-              if (fwUpdateOk) {
+              if (!checkAuth(request)) {
+                request->send(401, "text/plain", "Unauthorized");
+                return;
+              }
+              if (fwUpdateOk && !fwUpdateRejected) {
                 request->send(200, "text/plain", "OK");
                 delay(100);
                 ESP.restart();
@@ -604,6 +620,9 @@ void begin() {
             },
             onFirmwareUpload);
 
+  ws.handleHandshake([](AsyncWebServerRequest *request) {
+    return checkAuth(request);
+  });
   ws.onEvent(onWsEvent);
   server.addHandler(&ws);
   server.onNotFound(handleStatic);
