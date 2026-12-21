@@ -2,9 +2,9 @@ name: ESP32-S3-N16R8 build
 
 on:
   push:
-    branches: [esp32-s3-n16r8]
+    branches: [esp32-s3-n16r8, feature/rgb-led-turkish-panel]
   pull_request:
-    branches: [esp32-s3-n16r8]
+    branches: [esp32-s3-n16r8, main]
   workflow_dispatch:
 
 concurrency:
