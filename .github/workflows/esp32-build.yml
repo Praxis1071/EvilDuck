@@ -52,9 +52,9 @@ jobs:
               missing = sorted(refs - ids)
               if missing:
                   raise SystemExit(f"{js_name}: HTML ID missing: {missing}")
-              handlers = set(re.findall(r"""(?:onclick|onchange|oninput)=["']([A-Za-z_$][\\w$]*)\\s*\\(""", html))
-              declared = set(re.findall(r"""\\bfunction\\s+([A-Za-z_$][\\w$]*)\\s*\\(""", js))
-              declared.update(re.findall(r"""\\b(?:const|let)\\s+([A-Za-z_$][\\w$]*)\\s*=""", js))
+              handlers = set(re.findall(r"""(?:onclick|onchange|oninput)=["']([A-Za-z_$][\w$]*)\s*\(""", html))
+              declared = set(re.findall(r"""\bfunction\s+([A-Za-z_$][\w$]*)\s*\(""", js))
+              declared.update(re.findall(r"""\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=""", js))
               missing_handlers = sorted(handlers - declared)
               if missing_handlers:
                   raise SystemExit(f"{js_name}: HTML handler missing: {missing_handlers}")
