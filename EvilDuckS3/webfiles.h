@@ -732,7 +732,7 @@ function renderList(){
   if(!list.length){
     const empty=document.createElement('div');
     empty.className='muted';
-    empty.textContent=q?'Eşleşme bulunamadı.':'No scripts on device. Yükle a script or enter the Web arayüzü parolası if set.';
+    empty.textContent=q?'Eşleşme bulunamadı.':'Cihazda betik yok. Bir betik yükleyin veya belirlediyseniz web arayüzü parolasını girin.';
     ul.appendChild(empty);
     return;
   }
@@ -787,10 +787,10 @@ async function loadScript(forcedName){
     const text=await fetchScriptContent(name);
     body.value=text;
     const preview=text.split('\n')[0].slice(0,60);
-    log('Açed: '+name+' | '+preview+(text.length>60?'...':''));
+    log('Yüklendi: '+name+' | '+preview+(text.length>60?'...':''));
   }catch(e){
-    body.value='REM Aç failed: '+e.message+'\nREM File: '+name;
-    log('Aç failed: '+e.message);
+    body.value='REM Yükleme başarısız: '+e.message+'\nREM File: '+name;
+    log('Yükleme başarısız: '+e.message);
   }
 }
 
@@ -868,7 +868,7 @@ async function loadLibraryList(){
     if(!items.length){
       const empty=document.createElement('li');
       empty.className='muted';
-      empty.textContent='No scripts are available. Yükle a script or restart the device to install built-in examples.';
+      empty.textContent='Kullanılabilir betik yok. Bir betik yükleyin veya yerleşik örnekleri yüklemek için cihazı yeniden başlatın.';
       ul.appendChild(empty);
       return;
     }
@@ -891,18 +891,18 @@ async function runScript(s){
     const r=await fetch('/run?s='+encodeURIComponent(s),{headers:duckHeaders()});
     const t=await r.text();
     if(!r.ok){
-      log(`Çalıştır failed (${r.status}): ${t}`);
+      log(`Çalıştırma başarısız (${r.status}): ${t}`);
       return;
     }
     log(t);
     refreshStatus();
   }catch(e){
-    log('Çalıştır error: '+(e?.message||String(e)));
+    log('Çalıştırma hatası: '+(e?.message||String(e)));
   }
 }
 
 async function delScript(s){
-  if(!confirm(`Silete ${s}?`)) return;
+  if(!confirm(`${s} silinsin mi?`)) return;
   const r=await fetch('/delete?s='+encodeURIComponent(s),{headers:duckHeaders()});
   log(await r.text());
   await loadList();
