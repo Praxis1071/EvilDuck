@@ -51,7 +51,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
         <div class="k">Kanal</div><div class="v mono" id="chVal">—</div>
         <div class="k">Otomatik başlatma</div><div class="v mono" id="autorunVal">—</div>
         <div class="k">Çalışıyor</div><div class="v mono" id="runLineVal">-</div>
-        <div class="k">Web arayüzü parolası</div><div class="v"><input class="input mono" id="duckPw" type="password" placeholder="(if set in Ayarlar)" onchange="saveDuckPw()" /></div>
+        <div class="k">Web arayüzü parolası</div><div class="v"><input class="input mono" id="duckPw" type="password" placeholder="(Ayarlar bölümünde belirlediyseniz)" onchange="saveDuckPw()" /></div>
       </div>
       <div class="actions">
         <button class="btn" onclick="refreshStatus()">Yenile</button>
