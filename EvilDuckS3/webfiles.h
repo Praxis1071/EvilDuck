@@ -78,7 +78,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
           <span class="label">Betik adı</span>
           <input class="input mono" id="autorun" placeholder="payload.txt (devre dışı bırakmak için boş bırakın)" />
         </label>
-        <button class="btn" onclick="saveOtomatik başlatma()">Kaydet</button>
+        <button class="btn" onclick="saveAutorun()">Kaydet</button>
       </div>
     </section>
     </section>
@@ -920,7 +920,7 @@ document.getElementById('uploadForm').addEventListener('submit',async(e)=>{
   await loadList();
 });
 
-async function saveOtomatik başlatma(){
+async function saveAutorun(){
   const fd=new FormData();
   fd.append('autorun_script',document.getElementById('autorun').value.trim());
   const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
