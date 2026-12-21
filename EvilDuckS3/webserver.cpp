@@ -46,7 +46,9 @@ static bool isScriptFile(const String &filename) {
 }
 
 static bool isSafeScriptName(const String &name) {
-  String base = scriptBaseName(name);
+  String base = name;
+  int slash = base.lastIndexOf('/');
+  if (slash >= 0) base = base.substring(slash + 1);
   if (!base.length() || !isScriptFile(base)) return false;
   if (base.indexOf("..") >= 0 || base.indexOf('\\') >= 0) return false;
   for (size_t i = 0; i < base.length(); ++i) {
