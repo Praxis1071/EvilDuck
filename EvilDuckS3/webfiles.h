@@ -1045,7 +1045,7 @@ static const char TERMINAL_JS[] PROGMEM = R"rawliteral(
 const out=document.getElementById('out');
 const cmd=document.getElementById('cmd');
 const wsPw=sessionStorage.getItem('duckPw')||'';
-const wsUrl=\`ws://\${location.host}/ws\${wsPw?'?pw='+encodeURIComponent(wsPw):''}\`;
+const wsUrl='ws://'+location.host+'/ws'+(wsPw?'?pw='+encodeURIComponent(wsPw):'');
 const ws=new WebSocket(wsUrl);
 function terminalMessage(message){
   out.textContent+=message+"\n";
