@@ -38,12 +38,12 @@ static const ExampleScript EXAMPLES[] = {
    "ATTACKMODE HID\n"
    "DELAY 1000\n"
    "STRING EvilDuck HID test\n"},
-  {"windows/hacker_terminals_3_monitors.txt",
-   "REM Windows - open three hacker terminal graphics on each monitor\n"
+  {"windows/hacker_terminals.txt",
+   "REM Windows - open a command prompt and print a test message\n"
    "DEFAULTDELAY 50\n"
    "GUI r\n"
    "DELAY 450\n"
-   "STRING cmd /k C:\\Users\\CiferTech\\Desktop\\EvilDuckS3\\scripts\\windows\\run_hacker_terminals.cmd\n"
+   "STRING cmd /k echo EvilDuck is ready\n"
    "ENTER\n"},
 };
 
