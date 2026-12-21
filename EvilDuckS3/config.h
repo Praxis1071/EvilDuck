@@ -15,4 +15,4 @@
 // Dahili WS2812 RGB LED.
 #define LED_ENABLED 1
 #define LED_PIN 48
-#define LED_BRIGHTNESS 40
+#define LED_BRIGHTNESS 128
