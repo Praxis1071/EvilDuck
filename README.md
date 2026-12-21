@@ -59,7 +59,7 @@ pio device monitor
 
 ## Durum
 
-Uyarlama branch'inde geliştirme ve otomatik derleme doğrulaması sürüyor. Gerçek kart testi yapılmadan kararlı sürüm olarak değerlendirilmemelidir.
+Firmware derlemesi ve SPIFFS imajı GitHub Actions üzerinde başarıyla doğrulandı. Gerçek kart üzerinde USB HID, Wi-Fi ve script çalışma testi henüz yapılmadı.
 
 ## Kaynak ve lisans
 
