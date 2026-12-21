@@ -277,7 +277,7 @@ static void handleSaveSettings(AsyncWebServerRequest *req) {
   }
 
   settings::save();
-  req->send(200, "text/plain", "OK (gizli erişim noktasını uygulamak için yeniden başlatın)");
+  req->send(200, "text/plain", "Tamam (gizli erişim noktasını uygulamak için yeniden başlatın)");
 }
 
 static void handleGetSettings(AsyncWebServerRequest *req) {
@@ -465,7 +465,7 @@ static void handleSaveScript(AsyncWebServerRequest *req) {
   }
   storage::Ref ref;
   if (!parseScriptParam(filename, ref)) {
-    req->send(400, "text/plain", "Invalid name");
+    req->send(400, "text/plain", "Geçersiz ad");
     return;
   }
   String content = req->getParam("content", true)->value();
@@ -491,7 +491,7 @@ static void handleSendLine(AsyncWebServerRequest *req) {
     req->send(400, "text/plain", "Komut ayrıştırılamadı");
     return;
   }
-  req->send(200, "text/plain", "TAMAM");
+  req->send(200, "text/plain", "Tamam");
 }
 
 static void wsOut(const char *s) {
@@ -597,7 +597,7 @@ void begin() {
                 return;
               }
               if (fwUpdateOk && !fwUpdateRejected) {
-                request->send(200, "text/plain", "TAMAM");
+                request->send(200, "text/plain", "Tamam");
                 delay(100);
                 ESP.restart();
               } else {
