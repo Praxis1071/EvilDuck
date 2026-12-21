@@ -213,7 +213,7 @@ static void handleRunScript(AsyncWebServerRequest *req) {
     req->send(409, "text/plain", "Zaten çalışıyor veya başlatılamadı");
     return;
   }
-  req->send(200, "text/plain", "Running");
+  req->send(200, "text/plain", "Çalıştırılıyor");
 }
 
 static void handleSaveSettings(AsyncWebServerRequest *req) {
@@ -491,7 +491,7 @@ static void handleSendLine(AsyncWebServerRequest *req) {
     req->send(400, "text/plain", "Komut ayrıştırılamadı");
     return;
   }
-  req->send(200, "text/plain", "OK");
+  req->send(200, "text/plain", "TAMAM");
 }
 
 static void wsOut(const char *s) {
@@ -597,11 +597,11 @@ void begin() {
                 return;
               }
               if (fwUpdateOk && !fwUpdateRejected) {
-                request->send(200, "text/plain", "OK");
+                request->send(200, "text/plain", "TAMAM");
                 delay(100);
                 ESP.restart();
               } else {
-                request->send(500, "text/plain", "FAIL");
+                request->send(500, "text/plain", "BAŞARISIZ");
               }
             },
             onFirmwareUpload);
