@@ -38,8 +38,11 @@ void setup() {
   keyboard_locale::begin();
   attackmode::begin();
 
-  storage::begin();
-  script_library::installIfNeeded();
+  if (storage::begin()) {
+    script_library::installIfNeeded();
+  } else {
+    debug::error("SPIFFS unavailable; script storage may not work");
+  }
   settings::load();
   applyIdleLedColor();
   cli::begin();
