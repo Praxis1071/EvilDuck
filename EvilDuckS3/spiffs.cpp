@@ -121,7 +121,7 @@ size_t streamRead(char *buffer, size_t maxLen) {
   if (!readFileHandle) return 0;
   readFileHandle.seek(streamReadOffset);
   size_t readLen = readFileHandle.readBytes(buffer, maxLen - 1);
-  buffer[readLen] = '\\0';
+  buffer[readLen] = 0;
   streamReadOffset += readLen;
   readFileHandle.close();
   return readLen;
