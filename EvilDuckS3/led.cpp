@@ -6,14 +6,14 @@
 namespace led {
 
 void begin() {
-  neopixelWrite(LED_PIN, 0, 0, 0);
+  rgbLedWrite(LED_PIN, 0, 0, 0);
 }
 
 void setColor(int r, int g, int b) {
   r = constrain(r, 0, 255) * LED_BRIGHTNESS / 255;
   g = constrain(g, 0, 255) * LED_BRIGHTNESS / 255;
   b = constrain(b, 0, 255) * LED_BRIGHTNESS / 255;
-  neopixelWrite(LED_PIN, static_cast<uint8_t>(r),
+  rgbLedWrite(LED_PIN, static_cast<uint8_t>(r),
                 static_cast<uint8_t>(g), static_cast<uint8_t>(b));
 }
 
