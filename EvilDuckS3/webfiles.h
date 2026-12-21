@@ -801,23 +801,27 @@ async function openEditor(name){
 }
 
 async function saveScript(){
-  const raw=document.getElementById('editorName').value.trim();
-  const name=raw;
+  const name=document.getElementById('editorName').value.trim();
   const content=document.getElementById('editorBody').value;
-  if(!name){log('Bir dosya adı girin');return;}
+  if(!name){log('Bir dosya adı girin');return false;}
   const fd=new FormData();
   fd.append('name',name);
   fd.append('content',content);
-  const r=await fetch('/script',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  await loadList();
+  try{
+    const message=await requestText('/script',{method:'POST',body:fd});
+    log(message);
+    await loadList();
+    return true;
+  }catch(e){
+    log('Kaydetme başarısız: '+e.message);
+    return false;
+  }
 }
 
 async function runEditorScript(){
-  const raw=document.getElementById('editorName').value.trim();
-  const name=raw;
+  const name=document.getElementById('editorName').value.trim();
   if(!name){log('Bir dosya adı girin');return;}
-  await saveScript();
+  if(!await saveScript()) return;
   await runScript(name);
 }
 
@@ -837,11 +841,19 @@ function duckHeaders(){
   if(pw) h['X-Duck-Password']=pw;
   return h;
 }
+async function requestText(url, options={}){
+  let response;
+  try{ response=await fetch(url,{...options,headers:{...duckHeaders(),...(options.headers||{})}}); }
+  catch(e){ throw new Error('Bağlantı hatası: '+(e?.message||String(e))); }
+  const text=await response.text();
+  if(!response.ok) throw new Error(text||('HTTP '+response.status));
+  return text;
+}
 
 async function refreshStatus(){
   try{
-    const r=await fetch('/status',{headers:duckHeaders()});
-    const s=await r.json();
+    const raw=await requestText('/status');
+    const s=JSON.parse(raw);
     document.getElementById('ssidVal').textContent=s.ssid||'—';
     document.getElementById('chVal').textContent=(s.channel??'—');
     document.getElementById('autorunVal').textContent=s.autorunEnabled ? (s.autorunScript||'') : 'devre dışı';
@@ -880,10 +892,9 @@ async function refreshExecLog(){
   const el=document.getElementById('execLog');
   if(!el) return;
   try{
-    const r=await fetch('/exec/log?format=text',{headers:duckHeaders()});
-    el.textContent=await r.text();
+    el.textContent=await requestText('/exec/log?format=text');
     el.scrollTop=el.scrollHeight;
-  }catch(e){el.textContent=String(e);}
+  }catch(e){el.textContent='Kayıt alınamadı: '+e.message;}
 }
 
 async function runScript(s){
@@ -902,30 +913,35 @@ async function runScript(s){
 }
 
 async function delScript(s){
-  if(!confirm(`${s} silinsin mi?`)) return;
-  const r=await fetch('/delete?s='+encodeURIComponent(s),{headers:duckHeaders()});
-  log(await r.text());
-  await loadList();
-  refreshStatus();
+  if(!confirm(s+' silinsin mi?')) return;
+  try{
+    log(await requestText('/delete?s='+encodeURIComponent(s)));
+    await loadList();
+    await refreshStatus();
+  }catch(e){log('Silme başarısız: '+e.message);}
 }
 
 document.getElementById('uploadForm').addEventListener('submit',async(e)=>{
   e.preventDefault();
-  const f=document.getElementById('file').files[0];
+  const input=document.getElementById('file');
+  const f=input.files[0];
   if(!f){log('Dosya seçilmedi');return;}
   const fd=new FormData();
-  fd.append('file', f);
-  const r=await fetch('/upload',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  await loadList();
+  fd.append('file',f);
+  try{
+    log(await requestText('/upload',{method:'POST',body:fd}));
+    input.value='';
+    await loadList();
+  }catch(err){log('Yükleme başarısız: '+err.message);}
 });
 
 async function saveAutorun(){
   const fd=new FormData();
   fd.append('autorun_script',document.getElementById('autorun').value.trim());
-  const r=await fetch('/settings',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  refreshStatus();
+  try{
+    log(await requestText('/settings',{method:'POST',body:fd}));
+    await refreshStatus();
+  }catch(e){log('Otomatik başlatma kaydedilemedi: '+e.message);}
 }
 
 async function sendLine(){
@@ -934,9 +950,10 @@ async function sendLine(){
   if(!line) return;
   const fd=new FormData();
   fd.append('line',line);
-  const r=await fetch('/send',{method:'POST',body:fd,headers:duckHeaders()});
-  log(await r.text());
-  el.value='';
+  try{
+    log(await requestText('/send',{method:'POST',body:fd}));
+    el.value='';
+  }catch(e){log('Komut gönderilemedi: '+e.message);}
 }
 
 (function(){
