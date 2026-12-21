@@ -758,7 +758,7 @@ async function loadList(){
 
 function newScript(){
   document.getElementById('editorName').value='payload.txt';
-  document.getElementById('editorBody').value='REM Yeni script\nDEFAULTDELAY 50\n';
+  document.getElementById('editorBody').value='REM Yeni betik\nDEFAULTDELAY 50\n';
   document.getElementById('editorBody').focus();
 }
 
@@ -782,14 +782,14 @@ async function loadScript(forcedName){
   const body=document.getElementById('editorBody');
   if(!name){log('Bir dosya adı girin');return;}
   document.getElementById('editorName').value=name;
-  body.value='Açing...';
+  body.value='Yükleniyor…';
   try{
     const text=await fetchScriptContent(name);
     body.value=text;
     const preview=text.split('\n')[0].slice(0,60);
     log('Yüklendi: '+name+' | '+preview+(text.length>60?'...':''));
   }catch(e){
-    body.value='REM Yükleme başarısız: '+e.message+'\nREM File: '+name;
+    body.value='REM Betik yüklenemedi: '+e.message+'\nREM Dosya: '+name;
     log('Yükleme başarısız: '+e.message);
   }
 }
@@ -834,7 +834,7 @@ function saveDuckPw(){
 function duckHeaders(){
   const pw=sessionStorage.getItem('duckPw')||'';
   const h={};
-  if(pw) h['X-Duck-Parola']=pw;
+  if(pw) h['X-Duck-Password']=pw;
   return h;
 }
 
@@ -968,7 +968,7 @@ const clearLog=()=>{document.getElementById('log').textContent='';};
 function duckHeaders(){
   const pw=sessionStorage.getItem('duckPw')||'';
   const h={};
-  if(pw) h['X-Duck-Parola']=pw;
+  if(pw) h['X-Duck-Password']=pw;
   return h;
 }
 async function loadSettings(){
