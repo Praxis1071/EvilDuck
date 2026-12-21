@@ -889,11 +889,25 @@ async function loadLibraryList(){
   }catch(e){log('Kütüphane: '+e);}
 }
 
+function translateExecLog(value){
+  return value
+    .replace(/\[INFO\]/g,'[BİLGİ]')
+    .replace(/\[WARN\]/g,'[UYARI]')
+    .replace(/\[ERR\]/g,'[HATA]')
+    .replace(/\bStarted\b/g,'Başlatıldı')
+    .replace(/\bStopped\b/g,'Durduruldu')
+    .replace(/\bFinished\b/g,'Tamamlandı')
+    .replace(/\bCannot open script:/g,'Betik açılamadı:')
+    .replace(/\bOpen failed:/g,'Açma başarısız:')
+    .replace(/\bError at line\b/g,'Satırda hata:')
+    .replace(/\bAPPEND\b/g,'EKLE')
+    .replace(/\bSAVE\b/g,'KAYDET');
+}
 async function refreshExecLog(){
   const el=document.getElementById('execLog');
   if(!el) return;
   try{
-    el.textContent=await requestText('/exec/log?format=text');
+    el.textContent=translateExecLog(await requestText('/exec/log?format=text'));
     el.scrollTop=el.scrollHeight;
   }catch(e){el.textContent='Kayıt alınamadı: '+e.message;}
 }
